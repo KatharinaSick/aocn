@@ -201,6 +201,13 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
         <aside class="doorSide" aria-label="interview and docs">
           {/* Every door has an interview. Until it's uploaded, its place says so. */}
           <figure class="doorVideo">
+            {/* Above the video, not only in "how to play": people press ▶ before they read the steps,
+                and the station takes minutes to start. */}
+            {page.videoId && (
+              <p class="doorVideoTip">
+                <strong>start your station first</strong> · it boots while you watch
+              </p>
+            )}
             {page.videoId ? (
               <div class="doorVideoFrame" data-embed={videoEmbedUrl(page.videoId)}>
                 {/* From aocn.dev, not YouTube: see thumbnail.jpg.ts. Hidden if it can't load. */}
@@ -773,6 +780,16 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
   .doorVideoSoon .doorVideoIcon {
     border-color: var(--color-muted);
     color: var(--color-muted);
+  }
+
+  .doorVideoTip {
+    color: var(--color-text-soft);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .doorVideoTip strong {
+    color: var(--color-aurora);
   }
 
   .doorVideoNote {
