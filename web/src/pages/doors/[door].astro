@@ -179,8 +179,9 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
           <dialog class="doorLocal" aria-labelledby="door-local-title">
             <h2 class="doorLocalTitle" id="door-local-title">## play locally</h2>
             <p class="doorLocalNeeds">
-              You need Docker or Podman, and an editor with dev container support. VS Code with the Dev Containers
-              extension is tested; with Podman, set its <strong>Docker Path</strong> setting to <code>podman</code>.
+              You need a Docker-compatible container runtime (Docker Desktop, Podman, OrbStack, Colima…) and an
+              editor with dev container support. Docker Desktop and Podman with VS Code's Dev Containers extension are
+              tested; with Podman, set its Docker Path setting to <code>podman</code>.
             </p>
             <ol class="doorLocalSteps">
               <li>
