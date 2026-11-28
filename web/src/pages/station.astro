@@ -11,7 +11,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="the station"
-  description="The station map: POLARIS-7, the heating controller, the outside sensors, the satellite uplink, the generator and the crew's labs, as last winter's engineer left them."
+  description="The station map: POLARIS-7, the heating controller, the outside sensors, the satellite uplink, the weather report, the generator and the crew's labs, as last winter's engineer left them."
   pola={{ mood: 'neutral', message: 'Keep the map. The crew will make it wrong soon enough.' }}
 >
   <TextPage command="$ cat handover/station-map.txt" title="the station">
@@ -26,16 +26,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="stationMapScroll" tabindex="0" role="group" aria-label="station map">
         <svg
           class="stationMapDrawing"
-          viewBox="0 0 640 452"
+          viewBox="0 0 680 512"
           role="img"
           aria-labelledby="stationMapTitle stationMapDesc"
         >
           <title id="stationMapTitle">The station map</title>
           <desc id="stationMapDesc">
             Outside: the sensors and the satellite uplink. Inside the station: POLARIS-7 in the middle, the heating
-            controller, the crew's labs and quarters, and the generator. The sensors send their readings to POLARIS-7,
-            the heating controller gets the outside temperature from her, the crew runs its projects on her, the
-            generator powers her, and she talks to the mainland through the uplink.
+            controller, the weather report, the crew's labs and quarters, and the generator. The sensors send their
+            readings to POLARIS-7, the heating controller gets the outside temperature from her, the crew runs its
+            projects on her, the generator powers her, and she talks to the mainland through the uplink. Once an
+            hour, the weather report reads the temperature from the heating controller and sends it home through
+            the uplink.
           </desc>
           <defs>
             <marker id="stationMapArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -44,8 +46,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </defs>
 
           <text class="stationMapArea" x="24" y="30">outside</text>
-          <rect class="stationMapWall" x="12" y="136" width="616" height="304" />
-          <text class="stationMapArea" x="28" y="428">the station</text>
+          <rect class="stationMapWall" x="12" y="136" width="656" height="364" />
+          <text class="stationMapArea" x="28" y="488">the station</text>
 
           <!-- Who talks to whom, drawn first so the boxes sit on top of the lines. -->
           <path class="stationMapLink" d="M108 108 V150 H290 V174" marker-end="url(#stationMapArrow)" />
@@ -61,6 +63,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <text class="stationMapLinkLabel" x="428" y="206" text-anchor="middle">projects</text>
           <path class="stationMapLink" d="M320 352 V254" marker-end="url(#stationMapArrow)" />
           <text class="stationMapLinkLabel" x="328" y="306">power</text>
+          <!-- From the caller: the weather report asks the heating controller, it doesn't get told. -->
+          <path class="stationMapLink" d="M100 352 V246" marker-end="url(#stationMapArrow)" />
+          <text class="stationMapLinkLabel" x="108" y="306">reads temp</text>
+          <!-- Under the generator and up the right, so it crosses no other line. -->
+          <path class="stationMapLink" d="M100 412 V460 H644 V78 H618" marker-end="url(#stationMapArrow)" />
+          <text class="stationMapLinkLabel" x="636" y="452" text-anchor="end">the weather, home</text>
 
           <rect class="stationMapBox" x="24" y="48" width="168" height="60" />
           <text class="stationMapName" x="38" y="74">outside sensors</text>
@@ -82,6 +90,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <rect class="stationMapBox" x="466" y="184" width="150" height="60" />
           <text class="stationMapName" x="480" y="210">labs &amp; quarters</text>
           <text class="stationMapNote" x="480" y="228">the crew</text>
+
+          <rect class="stationMapBox" x="24" y="352" width="152" height="60" />
+          <text class="stationMapName" x="38" y="378">weather report</text>
+          <text class="stationMapNote" x="38" y="396">once an hour</text>
 
           <rect class="stationMapBox" x="250" y="352" width="140" height="60" />
           <text class="stationMapName" x="264" y="378">generator</text>
@@ -108,6 +120,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <li>
         <strong>heating controller.</strong> Keeps the inside warm. It needs the outside temperature for that. It is
         the most important thing on this station. Please treat it that way.
+      </li>
+      <li>
+        <strong>weather report.</strong> Once an hour, it reads the outside temperature from the heating controller
+        and sends it home through the uplink. The mainland likes to know we are still cold. Between runs, it is not
+        there at all.
       </li>
       <li>
         <strong>generator.</strong> Power for everything, me included. Hardware, not on my cluster. Do not unplug
