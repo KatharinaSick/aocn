@@ -19,9 +19,25 @@ image="$(sed -n 's/^ *"image": *"\([^"]*\)".*/\1/p' .devcontainer/devcontainer.j
 doors="$(awk '/^doors:/ {in_doors = 1; next} /^[^ #]/ {in_doors = 0} in_doors && /^ +[0-9]+:/ {sub(":", "", $1); print $1}' schedule.yaml)"
 [ -n "$doors" ] || { echo "devcontainers: no doors in schedule.yaml" >&2; exit 1; }
 
+# The ports a door's cluster serves to the player's browser, so its Codespace forwards only
+# those. Numbers only: the image labels them, and this repo is public. A door that serves a new
+# port adds it here, its label in the image, and the port to ../devcontainer.json too, which can
+# open any door.
+door_ports() {
+  case "$1" in
+    1) echo 30100 ;;
+    3) echo 30200 ;;
+  esac
+}
+
 render() {
-  local n="$1" nn
+  local n="$1" nn ports forward=""
   nn="$(printf '%02d' "$n")"
+  ports="$(door_ports "$n")"
+  if [ -n "$ports" ]; then
+    forward="
+  \"forwardPorts\": [$(echo $ports | sed 's/ /, /g')],"
+  fi
   cat <<EOF
 {
   // The Codespace for door $n, which the door's "play" link on aocn.dev opens. Written by
@@ -39,7 +55,7 @@ render() {
   "containerEnv": {
     "AOCN_WORKSPACE": "/workspaces/\${localWorkspaceFolderBasename}/play",
     "AOCN_DOOR": "$n"
-  },
+  },$forward
   "postCreateCommand": "git update-index --skip-worktree README.md && sed -i 's|page: https://aocn.dev\$|page: https://aocn.dev/doors/$n|' README.md",
   "customizations": {
     "codespaces": {

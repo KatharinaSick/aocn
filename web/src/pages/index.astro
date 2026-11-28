@@ -40,6 +40,12 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
       <p class="landingCommand">$ cat /etc/motd</p>
       <h1 class="landingTitle">advent of cloud native<span class="landingUnderscore" aria-hidden="true">_</span></h1>
       <p class="landingLead">A cloud native advent calendar. 12 CNCF projects. 12 broken things. One very tired station AI.</p>
+      <!-- Who it's for, in one line, so nobody signs up expecting something else. The whole
+           section is on "how it works". -->
+      <p class="landingAudience">
+        Kubernetes basics help a lot · no experience with the projects needed ·{' '}
+        <a href="/how-it-works#man-audience">who it's for</a>
+      </p>
     </div>
 
     <div class="landingCountdown">
@@ -112,6 +118,19 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
     color: var(--color-text-soft);
     font-size: var(--font-size-lead);
     line-height: var(--line-height-lead);
+  }
+
+  /* At most 50ch, like the lead, to stay clear of the aurora's bright band. */
+  .landingAudience {
+    max-width: 50ch;
+    margin-top: var(--space-3);
+    color: var(--color-text-soft);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .landingAudience a {
+    color: var(--color-text-soft);
   }
 
   .landingSchedule {

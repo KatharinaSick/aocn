@@ -123,6 +123,11 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
 
           <section class="doorSteps" aria-labelledby="door-steps">
             <h2 class="doorHeading" id="door-steps">how to play</h2>
+            {/* Who it's for, right before play, so nobody starts expecting something else. */}
+            <p class="doorAudience">
+              Kubernetes basics help a lot · no {page.title} experience needed ·{' '}
+              <a href="/how-it-works#man-audience">who it's for</a>
+            </p>
             <ol class="doorStepList">
               <li class="doorStep">
                 <span class="doorStepName">01 start</span>
@@ -174,8 +179,9 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
           <dialog class="doorLocal" aria-labelledby="door-local-title">
             <h2 class="doorLocalTitle" id="door-local-title">## play locally</h2>
             <p class="doorLocalNeeds">
-              You need Docker or Podman, and an editor with dev container support. VS Code with the Dev Containers
-              extension is tested; with Podman, set its <strong>Docker Path</strong> setting to <code>podman</code>.
+              You need a Docker-compatible container runtime (Docker Desktop, Podman, OrbStack, Colima…) and an
+              editor with dev container support. Docker Desktop and Podman with VS Code's Dev Containers extension are
+              tested; with Podman, set its Docker Path setting to <code>podman</code>.
             </p>
             <ol class="doorLocalSteps">
               <li>
@@ -555,6 +561,17 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
 
   .doorStepBody {
     color: var(--color-text-body);
+  }
+
+  .doorAudience {
+    margin-bottom: var(--space-3);
+    color: var(--color-text-soft);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .doorAudience a {
+    color: var(--color-text-soft);
   }
 
   .doorStepsMore {
