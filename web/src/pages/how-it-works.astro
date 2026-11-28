@@ -1,6 +1,6 @@
 ---
 // "how it works", written as a man page: what the calendar is, the story's premise, why
-// it matters, points and fair play, how to stay in the loop and what happens with your data. Nothing
+// it matters, who it's for, points and fair play, how to stay in the loop and what happens with your data. Nothing
 // about what is behind a door, and nothing about the challenge tooling yet.
 import NotifyRow from '../components/NotifyRow.astro';
 import Keycap from '../components/Keycap.vue';
@@ -19,6 +19,8 @@ const glance = [
   { label: 'doors', value: `dec ${DOOR_NUMBERS.slice(0, 3).map(day).join(', ')} … ${day(LAST_DOOR)} at ${formatStationClock(firstDoor)}` },
   // The WHY section in one line.
   { label: 'why', value: "practice what AI can't decide" },
+  // The WHO IT'S FOR section in one line.
+  { label: 'helps', value: 'kubectl basics' },
   { label: 'open source', value: 'because we love it' },
 ];
 
@@ -94,6 +96,19 @@ const glance = [
               <strong class="manEmphasis">What it can't do is decide whether it's the right one for your system.</strong>{' '}
               Every challenge is built around a decision like that. We think that's the skill that matters most in
               the age of AI, and it's the one you'll practice here.
+            </p>
+          </div>
+        </section>
+
+        <section class="manSection" aria-labelledby="man-audience">
+          <h2 class="manSectionName" id="man-audience">who it's for</h2>
+          <div class="manSectionBody">
+            <p>
+              It helps a lot to know your way around Kubernetes: read YAML, and use <code>kubectl</code> to look at
+              pods, read their logs and apply a file.{' '}
+              <strong class="manEmphasis">You don't need to know the CNCF projects behind the doors.</strong> Each door
+              links the docs it needs, the interview helps, and hints are there when you're stuck. If you've used a
+              project before, its door is quicker.
             </p>
           </div>
         </section>
