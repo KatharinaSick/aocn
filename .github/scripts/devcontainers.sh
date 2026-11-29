@@ -3,7 +3,7 @@
 # template below and the image in .devcontainer/devcontainer.json. A door needs its own file:
 # a "play" link can only pick a devcontainer.json (devcontainer_path), not pass the door along,
 # and quickstart offers the player's existing Codespace for the same file. Bump the image in
-# the root devcontainer.json, then run this.
+# the root devcontainer.json, then run this. A door pinned in door_image keeps its own.
 #
 # .github/scripts/devcontainers.sh           write them
 # .github/scripts/devcontainers.sh --check   fail if any is missing, extra or edited by hand
@@ -30,6 +30,16 @@ door_ports() {
   esac
 }
 
+# The image a door's Codespace runs: the root devcontainer.json's, unless the door is pinned
+# to an older one, so a new image can't break a door that already works. A pinned door only
+# gets a fix from a newer image once its line here changes.
+door_image() {
+  case "$1" in
+    1 | 3) echo ghcr.io/katharinasick/aocn-devcontainer:0.5.4 ;;
+    *) echo "$image" ;;
+  esac
+}
+
 render() {
   local n="$1" nn ports forward=""
   nn="$(printf '%02d' "$n")"
@@ -50,7 +60,7 @@ render() {
   // opens. On creation, it links play/README.md, the "your station is starting" page, to
   // door $n's page; git ignores that change, like the door's README later.
   "name": "Advent of Cloud Native · door $nn",
-  "image": "$image",
+  "image": "$(door_image "$n")",
   "workspaceFolder": "/workspaces/\${localWorkspaceFolderBasename}/play",
   "containerEnv": {
     "AOCN_WORKSPACE": "/workspaces/\${localWorkspaceFolderBasename}/play",
