@@ -19,6 +19,7 @@ import (
 	"github.com/katharinasick/aocn/api/internal/schedule"
 	"github.com/katharinasick/aocn/api/internal/scoring"
 	"github.com/katharinasick/aocn/api/internal/session"
+	"github.com/katharinasick/aocn/api/internal/telemetry"
 	"github.com/katharinasick/aocn/api/internal/users"
 )
 
@@ -46,6 +47,8 @@ type Doors struct {
 	// takes instead: the website's function passes it on, so a previewer sees their door
 	// early there. Both carry only the GitHub user ID, so nobody asks GitHub on a request.
 	SessionKey []byte
+	// Events records what players do, for the dashboards. Nil records nothing.
+	Events *telemetry.Events
 	// Now is the clock; nil means time.Now. Tests set it.
 	Now func() time.Time
 }
@@ -272,7 +275,26 @@ func handleDoorBundle(log app.Logger, d Doors) http.Handler {
 			// drops the connection, so the CLI sees a broken download, not a broken bundle.
 			panic(http.ErrAbortHandler)
 		}
+		d.Events.DoorOpened(r.Context(), a.door, d.opener(r, a), a.preview)
 	})
+}
+
+// opener is who opened the door, for counting players: the CLI sends its token whenever
+// it has one, though an open door doesn't need it. 0 for nobody, or a token that isn't
+// valid anymore, which only means the open isn't told apart.
+func (d Doors) opener(r *http.Request, a access) int64 {
+	if a.callerID != 0 {
+		return a.callerID
+	}
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return 0
+	}
+	id, err := session.Verify(d.SessionKey, token, d.now(), session.CLI)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 // handleDoorChecks hands out an open door's checks, for aocn verify. They only ever come from
@@ -431,6 +453,7 @@ func handleOpenHint(log app.Logger, d Doors) http.Handler {
 		if inserted {
 			cost = scoring.HintCostAt(at, p.Runs[a.door], req.Hint-1)
 			log.Info("Hint opened", "door", a.door, "hint", req.Hint, "github_user_id", a.callerID, "cost", cost)
+			d.Events.HintOpened(ctx, a.door, req.Hint, a.callerID)
 		}
 		writeJSON(w, http.StatusOK, openedHintResponse{hintsResponse: after, Cost: cost})
 	})
@@ -557,6 +580,7 @@ func handleVerify(log app.Logger, d Doors) http.Handler {
 			writeJSONError(w, http.StatusServiceUnavailable, "your result couldn't be saved, try again in a few minutes")
 			return
 		}
+		d.Events.Verified(r.Context(), a.door, a.callerID, outcome(passed, notReady), failedChecks(checks, ordered))
 		response := verifyResponse{Door: a.door, Passed: passed, Login: user.Login}
 		if passed {
 			// The run is saved either way; without the database, the answer just has no points.
@@ -568,6 +592,46 @@ func handleVerify(log app.Logger, d Doors) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, response)
 	})
+}
+
+// outcome is a verify's, for telemetry.
+func outcome(passed, notReady bool) string {
+	switch {
+	case passed:
+		return telemetry.Passed
+	case notReady:
+		return telemetry.NotReady
+	default:
+		return telemetry.Failed
+	}
+}
+
+// failedChecks are the checks that ran and didn't pass. Those after a failed ready check
+// never ran, so they say nothing about what breaks. ordered is in the checks' order, as
+// matchResults returns it.
+func failedChecks(checks []doors.Check, ordered []results.CheckResult) []telemetry.FailedCheck {
+	var failed []telemetry.FailedCheck
+	for i, c := range ordered {
+		if !c.Passed && c.Got != results.NotRun {
+			failed = append(failed, telemetry.FailedCheck{ID: c.ID, Goal: checks[i].Goal, Kind: checkKind(checks[i])})
+		}
+	}
+	return failed
+}
+
+func checkKind(c doors.Check) string {
+	switch {
+	case c.Ready != nil:
+		return "ready"
+	case c.HTTP != nil:
+		return "http"
+	case c.Job != "":
+		return "job"
+	case c.Login != nil:
+		return "login"
+	default:
+		return "other"
+	}
 }
 
 // maxGotRunes is how much of what a check got is kept.

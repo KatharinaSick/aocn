@@ -7,6 +7,8 @@ import (
 
 	"github.com/katharinasick/aocn/api/internal/app"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // NewHandler builds the API's http.Handler.
@@ -21,11 +23,12 @@ func NewHandler(log app.Logger, subscriptions Subscriptions, doors Doors, auth A
 	// otelhttp names the span after the matched route and continues an incoming
 	// traceparent, so requests arriving from the website or the CLI stay on one trace.
 	//
-	// /health is traced like everything else for now, because it is the only endpoint
-	// there is to observe. Once real traffic exists it should be dropped with an
-	// otelhttp.WithFilter: Cloud Run probes it continuously, and those spans say
-	// nothing while crowding out the ones that do.
-	handler := otelhttp.NewHandler(mux, "", otelhttp.WithSpanNameFormatter(spanName))
+	// /health isn't traced: Cloud Run probes it continuously, and those spans say nothing
+	// while crowding out the ones that do.
+	handler := otelhttp.NewHandler(withRoute(mux), "",
+		otelhttp.WithSpanNameFormatter(spanName),
+		otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != "/health" }),
+	)
 
 	return requestLogger(log, handler)
 }
@@ -81,6 +84,27 @@ func addRoutes(mux *http.ServeMux, log app.Logger, subscriptions Subscriptions, 
 	mux.Handle("DELETE /leaderboards/{id}/removed/{user}", handleLetBackIn(log, boards))
 	mux.Handle("GET /join/{code}", joins(handleJoinPreview(log, boards)))
 	mux.Handle("POST /join/{code}", joins(handleJoinWithCode(log, boards)))
+}
+
+// withRoute puts the matched route on the request's span as http.route. otelhttp starts
+// the span before the mux matches, so it can't, and the exporter drops url.path: without
+// this, the span name would be the only place that says which endpoint it was.
+func withRoute(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(w, r)
+		if r.Pattern != "" {
+			trace.SpanFromContext(r.Context()).SetAttributes(semconv.HTTPRoute(httpRoute(r.Pattern)))
+		}
+	})
+}
+
+// httpRoute is a pattern without its method, "GET /doors/{door}" → "/doors/{door}", as
+// the HTTP semantic conventions want http.route.
+func httpRoute(pattern string) string {
+	if i := strings.IndexByte(pattern, '/'); i > 0 {
+		return pattern[i:]
+	}
+	return pattern
 }
 
 // spanName labels spans by the matched route pattern (e.g. "GET /health"). When no

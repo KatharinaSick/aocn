@@ -17,7 +17,7 @@ const LIST_DELETED_BY = 'January 31, 2027';
   pola={{ mood: 'neutral', message: 'I keep less about you than about the crew.' }}
 >
   <TextPage command="$ cat privacy.txt" title="privacy">
-    <p>Last updated: November 19, 2026</p>
+    <p>Last updated: November 30, 2026</p>
     <p>
       This page explains what aocn.dev does with your data and what rights you have under the GDPR. The short version:{' '}
       <strong>your email address is stored only if you ask for door emails, and your account and results only if you sign in with GitHub. Your profile is private unless you make it public. There is no tracking: visits are counted, but not who made them.</strong>
@@ -114,6 +114,16 @@ const LIST_DELETED_BY = 'January 31, 2027';
         The hosting providers log requests, including your IP address, to run and protect the service. Legal basis:
         legitimate interest (Art. 6(1)(f) GDPR).
       </li>
+      <li>
+        Monitoring: for every request the API answers, on the site or from the command line tool, it tells Dynatrace
+        which endpoint it was (like "the verify endpoint", without your login or an invite code in it), the answer's status,
+        how long it took, and the browser or tool that sent it, plus the errors it ran into. For what you do in the
+        calendar (opening a door, aocn verify and which checks failed, opening a hint, signing in, creating or joining a
+        leaderboard), it also sends the door and a pseudonym: a keyed hash of your GitHub user ID, the same each time, so
+        we can count how many people play and come back, but not see who they are. Never your IP address, login or email
+        address. Legal basis: our legitimate interest in knowing whether the calendar works and how it's played
+        (Art. 6(1)(f) GDPR).
+      </li>
     </ul>
 
     <h2>who processes your data</h2>
@@ -136,6 +146,10 @@ const LIST_DELETED_BY = 'January 31, 2027';
       <strong><a href="https://counter.dev/pages/privacy.html" target="_blank" rel="noopener">counter.dev</a></strong> counts
       visits, without cookies. It is run from Germany, on servers at Linode in Frankfurt, behind Cloudflare.
     </p>
+    <p>
+      <strong><a href="https://www.dynatrace.com/company/trust-center/privacy/" target="_blank" rel="noopener">Dynatrace</a></strong>
+      monitors the API, with what's described under monitoring above.
+    </p>
 
     <h2>how long it is kept</h2>
     <ul>
@@ -150,6 +164,7 @@ const LIST_DELETED_BY = 'January 31, 2027';
         your GitHub login.
       </li>
       <li>Request logs: as long as the hosting providers keep them, for Google Cloud 30 days.</li>
+      <li>Monitoring data: as long as Dynatrace keeps it by default.</li>
       <li>Daily visit totals: as long as counter.dev keeps them, which is indefinitely. The list of recent visits only ever holds the last 30.</li>
     </ul>
 

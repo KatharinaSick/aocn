@@ -17,6 +17,7 @@ import (
 	"github.com/katharinasick/aocn/api/internal/leaderboards"
 	"github.com/katharinasick/aocn/api/internal/schedule"
 	"github.com/katharinasick/aocn/api/internal/scoring"
+	"github.com/katharinasick/aocn/api/internal/telemetry"
 	"github.com/katharinasick/aocn/api/internal/users"
 )
 
@@ -82,6 +83,8 @@ type ProgressStore interface {
 
 // Leaderboards is what the leaderboard endpoints need.
 type Leaderboards struct {
+	// Events records what players do, for the dashboards. Nil records nothing.
+	Events   *telemetry.Events
 	Schedule *schedule.Schedule
 	Store    LeaderboardStore
 	Results  ProgressStore
@@ -530,6 +533,7 @@ func handleCreateLeaderboard(log app.Logger, l Leaderboards) http.Handler {
 			return
 		}
 		log.Info("Leaderboard created", "leaderboard", b.ID, "github_user_id", id)
+		l.Events.Leaderboard(r.Context(), "created", id)
 		writeJSON(w, http.StatusCreated, createdResponse{ID: b.ID})
 	})
 }
@@ -979,6 +983,7 @@ func (l Leaderboards) join(log app.Logger, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	log.Info("Leaderboard joined", "leaderboard", b.ID, "github_user_id", id)
+	l.Events.Leaderboard(r.Context(), "joined", id)
 	writeJSON(w, http.StatusOK, createdResponse{ID: b.ID})
 }
 

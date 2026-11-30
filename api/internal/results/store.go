@@ -21,6 +21,10 @@ type CheckResult struct {
 	Got    string `json:"got,omitempty"`
 }
 
+// NotRun is what a check got when it didn't run, because a ready check before it failed. The
+// CLI sends it, with Passed false; it has the same constant.
+const NotRun = "not run"
+
 // Result is one aocn verify.
 type Result struct {
 	Door   int

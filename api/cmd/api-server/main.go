@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"net"
 	"net/http"
@@ -21,6 +23,7 @@ import (
 	"github.com/katharinasick/aocn/api/internal/results"
 	"github.com/katharinasick/aocn/api/internal/schedule"
 	"github.com/katharinasick/aocn/api/internal/subscribe"
+	"github.com/katharinasick/aocn/api/internal/telemetry"
 	"github.com/katharinasick/aocn/api/internal/users"
 )
 
@@ -29,7 +32,7 @@ import (
 const shutdownTimeout = 8 * time.Second
 
 func main() {
-	log := app.NewLogger()
+	log := app.NewLogger(nil)
 
 	// Cloud Run signals shutdown with SIGTERM. Catching it is what allows buffered
 	// spans to be flushed instead of lost.
@@ -58,11 +61,14 @@ func main() {
 		}
 	}
 
-	shutdownOTel, err := app.SetupOTel(ctx, log)
+	telemetrySetup, err := app.SetupOTel(ctx, log)
 	if err != nil {
 		log.Error("Failed to set up OpenTelemetry. Terminating.", "error", err)
 		os.Exit(1)
 	}
+	shutdownOTel := telemetrySetup.Shutdown
+	// From here on, logs go to the OTLP endpoint as well, if there is one.
+	log = app.NewLogger(telemetrySetup.Logs)
 
 	pool, err := db.Connect(ctx, cfg.Database.URL)
 	if err != nil {
@@ -97,6 +103,18 @@ func main() {
 	// The door endpoints check the CLI's token, and the door page the website's session
 	// cookie: both signed with this key.
 	doorsAPI.SessionKey = authAPI.SessionKey
+
+	// Players are told apart in telemetry by a keyed hash, with a key of its own derived
+	// from the session key: no new secret, and rotating the session key, which logs
+	// everyone out anyway, starts the count of players over.
+	events, err := telemetry.New(playerKey(authAPI.SessionKey), cfg.UnrankedIDs)
+	if err != nil {
+		log.Error("Failed to set up the telemetry events. Terminating.", "error", err)
+		flush(log, shutdownOTel)
+		os.Exit(1)
+	}
+	doorsAPI.Events = events
+	authAPI.Events = events
 	// The profile endpoints check the website's session cookie, to tell a card's owner.
 	// So do the leaderboard endpoints, to tell members and owners.
 	boards := api.Leaderboards{
@@ -106,6 +124,7 @@ func main() {
 		Accounts:   userStore,
 		Unranked:   cfg.UnrankedIDs,
 		SessionKey: authAPI.SessionKey,
+		Events:     events,
 	}
 	profiles := api.Profiles{Schedule: sched, Users: userStore, Results: resultStore, Boards: boards, SessionKey: authAPI.SessionKey}
 
@@ -114,7 +133,7 @@ func main() {
 	// bundles or slower players mean raising it, or handing out signed bucket URLs instead.
 	httpServer := &http.Server{
 		Addr:         net.JoinHostPort("", cfg.Server.Port),
-		Handler:      api.NewHandler(log, subscriptions(log, cfg, subscribe.NewStore(pool)), doorsAPI, authAPI, profiles, boards),
+		Handler:      api.NewHandler(log, subscriptions(log, cfg, subscribe.NewStore(pool), events), doorsAPI, authAPI, profiles, boards),
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
@@ -158,6 +177,14 @@ func flush(log app.Logger, shutdownOTel func(context.Context) error) {
 	}
 }
 
+// playerKey is the key telemetry hashes players with: the session key, put through an HMAC
+// with a label of its own, so the hashes say nothing about the key that signs sessions.
+func playerKey(sessionKey []byte) []byte {
+	mac := hmac.New(sha256.New, sessionKey)
+	mac.Write([]byte("aocn telemetry player"))
+	return mac.Sum(nil)
+}
+
 // doorStorage is the bucket on Cloud Run and a local folder in dev; ParseConfig has made
 // sure exactly one is set.
 func doorStorage(ctx context.Context, cfg *app.Config) (doors.Storage, error) {
@@ -170,8 +197,8 @@ func doorStorage(ctx context.Context, cfg *app.Config) (doors.Storage, error) {
 // subscriptions wires the signup to Resend. In dev mode, missing secrets are replaced
 // by stand-ins that let the flow be clicked through; ParseConfig has already refused
 // missing secrets everywhere else.
-func subscriptions(log app.Logger, cfg *app.Config, store api.Store) api.Subscriptions {
-	s := api.Subscriptions{Store: store, SiteURL: cfg.Site.URL, SigningKey: []byte(cfg.Subscribe.SigningKey)}
+func subscriptions(log app.Logger, cfg *app.Config, store api.Store, events *telemetry.Events) api.Subscriptions {
+	s := api.Subscriptions{Store: store, SiteURL: cfg.Site.URL, SigningKey: []byte(cfg.Subscribe.SigningKey), Events: events}
 
 	if cfg.Resend.APIKey != "" {
 		s.Mailer = email.NewClient(cfg.Resend.APIKey, cfg.Resend.FromAddress, cfg.Resend.SegmentID)

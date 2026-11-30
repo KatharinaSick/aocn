@@ -23,7 +23,9 @@ Authentication is Application Default Credentials: `gcloud auth application-defa
   empty and filled in separately:
 
   ```sh
-  printf '%s' 'Authorization=Api-Token dt0c01.XXXX' \
+  # A Dynatrace platform token with openpipeline:traces:ingest, openpipeline:metrics:ingest
+  # and openpipeline:logs:ingest, as the whole header the OTel SDK sends.
+  printf '%s' 'Authorization=Bearer dt0s16.XXXX' \
     | gcloud secrets versions add dynatrace-otlp-token --data-file=-
 
   # Neon's connection string for the project, from its dashboard.

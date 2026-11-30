@@ -13,6 +13,7 @@ import (
 	"github.com/katharinasick/aocn/api/internal/app"
 	"github.com/katharinasick/aocn/api/internal/email"
 	"github.com/katharinasick/aocn/api/internal/subscribe"
+	"github.com/katharinasick/aocn/api/internal/telemetry"
 )
 
 // The signup is double opt-in: an address is only added once someone who can read
@@ -52,6 +53,8 @@ type Store interface {
 
 // Subscriptions is what the signup endpoints need.
 type Subscriptions struct {
+	// Events records what players do, for the dashboards. Nil records nothing.
+	Events     *telemetry.Events
 	Mailer     Mailer
 	Store      Store
 	SigningKey []byte
@@ -122,6 +125,7 @@ func handleSubscribe(log app.Logger, s Subscriptions) http.Handler {
 			writeMailerError(log, w, err)
 			return
 		}
+		s.Events.Subscription(r.Context(), "requested")
 		w.WriteHeader(http.StatusAccepted)
 	})
 }
@@ -163,14 +167,16 @@ func handleConfirmSubscription(log app.Logger, s Subscriptions) http.Handler {
 			writeMailerError(log, w, err)
 			return
 		}
+		s.Events.Subscription(r.Context(), "confirmed")
 		w.WriteHeader(http.StatusNoContent)
 	})
 }
 
 // writeMailerError logs what Resend said and keeps it out of the response, except for
-// the one case the visitor can act on.
+// the one case the visitor can act on. Resend's answer can repeat the address, so it's
+// logged as "detail", which stays in Cloud Run's logs.
 func writeMailerError(log app.Logger, w http.ResponseWriter, err error) {
-	log.Error("Mail service call failed", "error", err)
+	log.Error("Mail service call failed", "error", err, "detail", email.Detail(err))
 	if errors.Is(err, email.ErrQuotaExceeded) {
 		http.Error(w, "too many emails today, try again tomorrow", http.StatusServiceUnavailable)
 		return

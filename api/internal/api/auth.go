@@ -14,6 +14,7 @@ import (
 	"github.com/katharinasick/aocn/api/internal/app"
 	"github.com/katharinasick/aocn/api/internal/github"
 	"github.com/katharinasick/aocn/api/internal/session"
+	"github.com/katharinasick/aocn/api/internal/telemetry"
 	"github.com/katharinasick/aocn/api/internal/users"
 )
 
@@ -73,6 +74,8 @@ type UserStore interface {
 
 // Auth is what the login endpoints need.
 type Auth struct {
+	// Events records what players do, for the dashboards. Nil records nothing.
+	Events *telemetry.Events
 	// OAuth is nil when the API has no client secret, which only happens in dev mode.
 	OAuth OAuthApp
 	// Users finds out whose GitHub token it is. Nil without an OAuth app, which only happens
@@ -213,6 +216,7 @@ func handleCallback(log app.Logger, a Auth) http.Handler {
 		}
 		http.SetCookie(w, a.cookie(sessionCookie, signed, session.Website.LastsFor))
 		log.Info("Logged in", "github_user_id", gh.ID, "login", gh.Login)
+		a.Events.LoggedIn(ctx, "website", gh.ID)
 		http.Redirect(w, r, back, http.StatusSeeOther)
 	})
 }
@@ -336,6 +340,7 @@ func handleCLILogin(log app.Logger, a Auth) http.Handler {
 			return
 		}
 		log.Info("Signed in from the CLI", "github_user_id", gh.ID, "login", gh.Login)
+		a.Events.LoggedIn(ctx, "cli", gh.ID)
 		writeJSON(w, http.StatusOK, cliLoginResponse{Token: signed, Login: gh.Login})
 	})
 }
