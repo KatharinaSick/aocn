@@ -457,6 +457,13 @@ resource "google_cloud_run_v2_service" "api" {
         value = "Ov23lim4gHxoibK0E5Tv"
       }
 
+      # Where the API sends traces, metrics and logs: the Dynatrace tenant's OTLP API. The
+      # OTel SDK reads it, and the token below, straight from the environment.
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = "https://nfu4071h.sprint.dynatracelabs.com/api/v2/otlp"
+      }
+
       # Secrets reach the API as environment variables, which config.yaml expands.
       # "latest" is resolved when a revision starts, so a new secret version takes
       # effect with the next deploy, not before.
@@ -468,6 +475,8 @@ resource "google_cloud_run_v2_service" "api" {
           PREVIEWERS            = "previewers"
           GITHUB_CLIENT_SECRET  = "github-client-secret"
           SESSION_SIGNING_KEY   = "session-signing-key"
+          # The whole header, "Authorization=Bearer dt0s16...", read by the OTel SDK.
+          OTEL_EXPORTER_OTLP_HEADERS = "dynatrace-otlp-token"
         }
 
         content {

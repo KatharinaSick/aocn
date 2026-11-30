@@ -196,3 +196,42 @@ func TestErrorsLeaveTheAddressOut(t *testing.T) {
 		t.Errorf("error %q contains the address, which would end up in logs", err)
 	}
 }
+
+// Resend's answer can repeat the address. It's kept, but out of the error's message, which
+// is what goes to the monitoring backend.
+func TestResendsAnswerIsDetailNotMessage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		fmt.Fprint(w, `{"name":"validation_error","message":"Invalid to field: player@example.com"}`)
+	}))
+	t.Cleanup(srv.Close)
+	c := NewClient("re_test", "Advent of Cloud Native <noreply@aocn.dev>", "seg_1")
+	c.baseURL = srv.URL
+
+	err := c.SendSubscribeConfirmation(context.Background(), "player@example.com", "https://aocn.dev")
+	if err == nil {
+		t.Fatal("no error")
+	}
+	if got, want := err.Error(), "resend POST returned 422 (validation_error)"; got != want {
+		t.Errorf("error = %q, want %q", got, want)
+	}
+	if !strings.Contains(Detail(err), "player@example.com") {
+		t.Errorf("Detail = %q, want Resend's answer", Detail(err))
+	}
+}
+
+// A call that never got an answer names no URL, since its path can be the address.
+func TestTransportErrorsLeaveTheURLOut(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	c := NewClient("re_test", "Advent of Cloud Native <noreply@aocn.dev>", "seg_1")
+	c.baseURL = srv.URL
+	srv.Close()
+
+	err := c.AddSubscriber(context.Background(), "player@example.com")
+	if err == nil {
+		t.Fatal("no error")
+	}
+	if strings.Contains(err.Error(), "player@example.com") {
+		t.Errorf("error %q contains the address", err)
+	}
+}

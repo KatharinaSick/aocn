@@ -40,6 +40,34 @@ const (
 
 var errNotFound = errors.New("not found")
 
+// APIError is a call Resend answered with an error. Its message is only the method, the
+// status and Resend's name for the error, since Resend's own message can repeat the
+// address. That's in Detail, to be logged where it doesn't leave Cloud Run.
+type APIError struct {
+	Method string
+	Status int
+	// Name is Resend's code for the error, like "validation_error".
+	Name string
+	// Detail is Resend's answer, which can name the address.
+	Detail string
+}
+
+func (e *APIError) Error() string {
+	if e.Name == "" {
+		return fmt.Sprintf("resend %s returned %d", e.Method, e.Status)
+	}
+	return fmt.Sprintf("resend %s returned %d (%s)", e.Method, e.Status, e.Name)
+}
+
+// Detail is Resend's answer behind err, empty if there is none.
+func Detail(err error) string {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.Detail
+	}
+	return ""
+}
+
 type Client struct {
 	baseURL     string
 	apiKey      string
@@ -238,6 +266,11 @@ func (c *Client) doOnce(ctx context.Context, method, path string, jsonBody []byt
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
+		// Without the URL, whose path can be the address.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			return 0, fmt.Errorf("resend %s: %w", method, urlErr.Err)
+		}
 		return 0, err
 	}
 	defer resp.Body.Close()
@@ -252,19 +285,18 @@ func (c *Client) doOnce(ctx context.Context, method, path string, jsonBody []byt
 	// Resend's error body names the problem; the status alone rarely does. The path
 	// is left out because it can contain the address, which does not belong in logs.
 	detail, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-	err = fmt.Errorf("resend %s returned %d: %s", method, resp.StatusCode, bytes.TrimSpace(detail))
-	if resp.StatusCode != http.StatusTooManyRequests {
-		return 0, err
-	}
-
 	var resendErr struct {
 		Name string `json:"name"`
 	}
 	json.Unmarshal(detail, &resendErr)
+	apiErr := &APIError{Method: method, Status: resp.StatusCode, Name: resendErr.Name, Detail: string(bytes.TrimSpace(detail))}
+	if resp.StatusCode != http.StatusTooManyRequests {
+		return 0, apiErr
+	}
 	if resendErr.Name == errNameDailyQuota || resendErr.Name == errNameMonthlyQuota {
 		return 0, ErrQuotaExceeded
 	}
-	return retryWait(resp.Header.Get("Retry-After")), err
+	return retryWait(resp.Header.Get("Retry-After")), apiErr
 }
 
 // retryWait reads a Retry-After header in seconds, capped at maxRetryWait.
