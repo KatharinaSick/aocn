@@ -13,6 +13,7 @@ import {
   joinCodeFromPath,
   readAnswer,
   playerName,
+  rankText,
   readBoard,
   rowKey,
   readJoinPreview,
@@ -23,6 +24,13 @@ import {
 } from './leaderboards';
 
 const ID = 'AbCdEfGh12345_-x';
+
+describe('rankText', () => {
+  it('gives a place, or none for someone unranked', () => {
+    expect(rankText(1, 12)).toBe('#1 of 12');
+    expect(rankText(0, 12)).toBe('not ranked');
+  });
+});
 
 describe('paths', () => {
   it('finds a board ID and a join code, and nothing else', () => {
@@ -144,8 +152,8 @@ describe('readBoard', () => {
 
 describe('readMyBoards and readJoinPreview', () => {
   it('reads them', () => {
-    const mine = readMyBoards({ leaderboards: [{ id: ID, name: 'x', own: true, members: 2, rank: 1, countsUntil: null }, { id: '' }], owned: 1, maxOwned: 3 })!;
-    expect(mine.boards).toEqual([{ id: ID, name: 'x', public: false, own: true, members: 2, countsUntil: null, final: false, rank: 1 }]);
+    const mine = readMyBoards({ leaderboards: [{ id: ID, name: 'x', own: true, members: 2, rank: 1, ranked: 1, countsUntil: null }, { id: '' }], owned: 1, maxOwned: 3 })!;
+    expect(mine.boards).toEqual([{ id: ID, name: 'x', public: false, own: true, members: 2, countsUntil: null, final: false, rank: 1, ranked: 1 }]);
     expect(mine.owned).toBe(1);
     expect(readMyBoards({})).toBeNull();
     const preview = readJoinPreview({ name: 'x', owner: { login: 'alice' }, members: 2, maxMembers: 200, full: false, member: false })!;

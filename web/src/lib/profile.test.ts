@@ -129,10 +129,10 @@ describe('readProfileAnswer', () => {
   it('reads the leaderboards on a card, and leaves out what makes no sense', () => {
     const answer = readProfileAnswer(200, {
       ...body,
-      leaderboards: [{ id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, final: true }, { name: 'no id' }, null],
+      leaderboards: [{ id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, ranked: 11, final: true }, { name: 'no id' }, null],
     });
     expect(answer.state === 'found' && answer.profile.leaderboards).toEqual([
-      { id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, final: true },
+      { id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, ranked: 11, final: true },
     ]);
   });
 

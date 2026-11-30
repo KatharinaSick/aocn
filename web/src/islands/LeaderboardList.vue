@@ -63,7 +63,7 @@ async function create() {
           <li v-for="board in mine.boards" :key="board.id" class="leaderboardListBoard">
             <a class="leaderboardListName" :href="boardHref(board.id)">{{ board.name }}</a>
             <span class="leaderboardListMeta">
-              {{ rankText(board.rank, board.members) }} · {{ board.public ? 'public' : 'private'
+              {{ rankText(board.rank, board.ranked) }} · {{ board.public ? 'public' : 'private'
               }}<template v-if="board.own"> · yours</template><template v-if="board.final"> · final</template>
             </span>
           </li>

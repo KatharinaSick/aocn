@@ -104,6 +104,7 @@ func main() {
 		Store:      leaderboards.NewStore(pool),
 		Results:    resultStore,
 		Accounts:   userStore,
+		Unranked:   cfg.UnrankedIDs,
 		SessionKey: authAPI.SessionKey,
 	}
 	profiles := api.Profiles{Schedule: sched, Users: userStore, Results: resultStore, Boards: boards, SessionKey: authAPI.SessionKey}

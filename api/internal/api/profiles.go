@@ -85,7 +85,9 @@ type cardLeaderboard struct {
 	Name    string `json:"name"`
 	Rank    int    `json:"rank"`
 	Members int    `json:"members"`
-	Final   bool   `json:"final"`
+	// Ranked is how many members have a place: what Rank is out of.
+	Ranked int  `json:"ranked"`
+	Final  bool `json:"final"`
 }
 
 // mayShow says whether a card may be shown to who asks: everyone if it's public, and its
@@ -206,7 +208,7 @@ func (p Profiles) cardLeaderboards(ctx context.Context, player, viewer int64, lo
 		return nil, err
 	}
 	for _, b := range visible {
-		list = append(list, cardLeaderboard{ID: b.ID, Name: b.Name, Rank: ranks[b.ID], Members: b.Members, Final: isFinal(b, now)})
+		list = append(list, cardLeaderboard{ID: b.ID, Name: b.Name, Rank: ranks[b.ID].Rank, Members: b.Members, Ranked: ranks[b.ID].Ranked, Final: isFinal(b, now)})
 	}
 	return list, nil
 }

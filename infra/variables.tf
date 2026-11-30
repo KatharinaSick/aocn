@@ -27,3 +27,11 @@ variable "challenges_repository_id" {
   type        = string
   default     = "1426674968"
 }
+
+# On leaderboards without a place on them: whoever tests every door before it opens, by
+# GitHub user ID (gh api users/<login> --jq .id). The author, and any playtester added here.
+variable "unranked_github_ids" {
+  description = "GitHub user IDs listed on leaderboards without a place."
+  type        = list(string)
+  default     = ["9420018"]
+}

@@ -30,6 +30,8 @@ export interface CardLeaderboard {
   name: string;
   rank: number;
   members: number;
+  /** How many members have a place: what rank is out of. */
+  ranked: number;
   final: boolean;
 }
 
@@ -123,6 +125,7 @@ export function readProfileAnswer(status: number, body: unknown): ProfileAnswer 
           name: l.name as string,
           rank: typeof l.rank === 'number' ? l.rank : 0,
           members: typeof l.members === 'number' ? l.members : 0,
+          ranked: typeof l.ranked === 'number' ? l.ranked : 0,
           final: l.final === true,
         })),
     },

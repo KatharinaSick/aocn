@@ -26,6 +26,8 @@ export interface BoardSummary {
   final: boolean;
   /** Your place on it, or the card's owner's on a card. */
   rank: number;
+  /** How many members have a place: what rank is out of. */
+  ranked: number;
 }
 
 export interface MyBoards {
@@ -159,6 +161,7 @@ export function readSummary(b: unknown): BoardSummary | null {
     countsUntil: date(b.countsUntil),
     final: bool(b.final),
     rank: num(b.rank),
+    ranked: num(b.ranked),
   };
 }
 
@@ -312,9 +315,12 @@ export function rowKey(s: Pick<Standing, 'id' | 'private'>, index: number): stri
   return s.private ? `private-${index}` : String(s.id);
 }
 
-/** "#1 of 12". */
-export function rankText(rank: number, members: number): string {
-  return `#${rank} of ${members}`;
+/**
+ * "#1 of 12", or "not ranked" for rank 0: someone the API keeps off the places. ranked is
+ * how many have a place, so whoever is last is "#12 of 12" with someone unranked on it too.
+ */
+export function rankText(rank: number, ranked: number): string {
+  return rank > 0 ? `#${rank} of ${ranked}` : 'not ranked';
 }
 
 export function plural(n: number, one: string, many: string): string {

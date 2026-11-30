@@ -87,6 +87,8 @@ type Leaderboards struct {
 	Results  ProgressStore
 	// Accounts makes sure who is logged in still exists before they're added anywhere.
 	Accounts Accounts
+	// Unranked are GitHub user IDs listed on boards without a place: last, with rank 0.
+	Unranked map[int64]bool
 	// SessionKey checks the website's session cookie.
 	SessionKey []byte
 	// Now is the clock; nil means time.Now. Tests set it.
@@ -257,8 +259,10 @@ type summary struct {
 	Members     int        `json:"members"`
 	CountsUntil *time.Time `json:"countsUntil"`
 	Final       bool       `json:"final"`
-	// Rank is the player's place on it.
+	// Rank is the player's place on it, 0 if they're unranked.
 	Rank int `json:"rank"`
+	// Ranked is how many members have a place: what Rank is out of.
+	Ranked int `json:"ranked"`
 }
 
 type standingDoor struct {
@@ -269,6 +273,7 @@ type standingDoor struct {
 }
 
 type standing struct {
+	// Rank is 0 for an unranked player, listed last.
 	Rank int `json:"rank"`
 	// ID is the player's GitHub user ID, which removing them takes. GitHub shows it to
 	// anyone, so it tells nothing new.
@@ -369,15 +374,21 @@ func (l Leaderboards) standings(ctx context.Context, b leaderboards.Leaderboard,
 	doors := openings(l.Schedule)
 	entries := make([]scoring.Entry, len(members))
 	for i, m := range members {
-		entries[i] = scoring.Entry{ID: m.GitHubID, Login: m.Login, Total: scoring.Season(doors, now, b.CountsUntil, progress[m.GitHubID])}
+		entries[i] = scoring.Entry{ID: m.GitHubID, Login: m.Login, Total: scoring.Season(doors, now, b.CountsUntil, progress[m.GitHubID]), Unranked: l.Unranked[m.GitHubID]}
 	}
 	return scoring.Rank(entries), nil
+}
+
+// place is a player's rank on a board, and how many members have a place there.
+type place struct {
+	Rank   int
+	Ranked int
 }
 
 // ranksOf is the player's place on each of the boards, by board ID. Two queries however many
 // boards there are: everyone's membership, then everyone's progress. A player is on at most
 // leaderboards.MaxJoined boards, which bounds the rest.
-func (l Leaderboards) ranksOf(ctx context.Context, boards []leaderboards.Leaderboard, githubUserID int64, now time.Time) (map[string]int, error) {
+func (l Leaderboards) ranksOf(ctx context.Context, boards []leaderboards.Leaderboard, githubUserID int64, now time.Time) (map[string]place, error) {
 	boardIDs := make([]string, len(boards))
 	for i, b := range boards {
 		boardIDs[i] = b.ID
@@ -401,23 +412,28 @@ func (l Leaderboards) ranksOf(ctx context.Context, boards []leaderboards.Leaderb
 		return nil, err
 	}
 	doors := openings(l.Schedule)
-	ranks := make(map[string]int, len(boards))
+	ranks := make(map[string]place, len(boards))
 	for _, b := range boards {
 		members := membersOf[b.ID]
 		entries := make([]scoring.Entry, len(members))
 		for i, m := range members {
-			entries[i] = scoring.Entry{ID: m.GitHubID, Login: m.Login, Total: scoring.Season(doors, now, b.CountsUntil, progress[m.GitHubID])}
+			entries[i] = scoring.Entry{ID: m.GitHubID, Login: m.Login, Total: scoring.Season(doors, now, b.CountsUntil, progress[m.GitHubID]), Unranked: l.Unranked[m.GitHubID]}
 		}
+		var p place
 		for _, r := range scoring.Rank(entries) {
+			if !r.Unranked {
+				p.Ranked++
+			}
 			if r.ID == githubUserID {
-				ranks[b.ID] = r.Rank
+				p.Rank = r.Rank
 			}
 		}
+		ranks[b.ID] = p
 	}
 	return ranks, nil
 }
 
-func summarize(b leaderboards.Leaderboard, rank int, viewer int64, now time.Time) summary {
+func summarize(b leaderboards.Leaderboard, p place, viewer int64, now time.Time) summary {
 	return summary{
 		ID:          b.ID,
 		Name:        b.Name,
@@ -426,7 +442,8 @@ func summarize(b leaderboards.Leaderboard, rank int, viewer int64, now time.Time
 		Members:     b.Members,
 		CountsUntil: untilPtr(b),
 		Final:       isFinal(b, now),
-		Rank:        rank,
+		Rank:        p.Rank,
+		Ranked:      p.Ranked,
 	}
 }
 
