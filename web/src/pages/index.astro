@@ -1,29 +1,14 @@
 ---
-// The pre-launch landing page: what this is, the countdown to door 1 and a way to stay
-// in the loop. Nothing about what is behind a door is on this page.
-import Countdown from '../components/Countdown.astro';
+// The landing page: what this is, every door with the countdown to the next one, and a way to
+// stay in the loop. Prerendered: the doors follow the visitor's clock, so nothing needs a
+// build when a door opens. Nothing about what is behind a door is on this page.
+import LandingDoors from '../components/LandingDoors.astro';
 import NotifyRow from '../components/NotifyRow.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import {
-  DOOR_COUNT,
-  FIRST_DOOR,
-  LAST_DOOR,
-  doorOpensAt,
-  formatStationClock,
-  formatStationDay,
-  formatStationDayLong,
-} from '../lib/doors';
 import { landingStructuredData, toJsonLd } from '../lib/structuredData';
 
 const description = 'A cloud native advent calendar. 12 CNCF projects. 12 broken things. One very tired station AI.';
 const structuredData = toJsonLd(landingStructuredData(description, new URL('/social.png', Astro.site).href));
-
-const firstDoor = doorOpensAt(FIRST_DOOR);
-const lastDoor = doorOpensAt(LAST_DOOR);
-
-// "->" is drawn as an arrow by the font's ligature. Screen readers get a sentence instead.
-const schedule = `${DOOR_COUNT} doors · every other day · ${formatStationDay(firstDoor)} -> ${formatStationDay(lastDoor)} · ${formatStationClock(firstDoor)}`;
-const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${formatStationDayLong(firstDoor)} to ${formatStationDayLong(lastDoor)}, each at ${formatStationClock(firstDoor)}.`;
 ---
 
 <BaseLayout
@@ -48,13 +33,7 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
       </p>
     </div>
 
-    <div class="landingCountdown">
-      <Countdown door={1} />
-      <p class="landingSchedule">
-        <span aria-hidden="true">{schedule}</span>
-        <span class="srOnly">{scheduleSentence}</span>
-      </p>
-    </div>
+    <LandingDoors />
 
     <div class="landingNotify">
       <NotifyRow id="landing" />
@@ -75,7 +54,7 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
     pointer-events: none;
   }
 
-  /* Three blocks (intro, countdown, notify) share the height between header and prompt
+  /* Three blocks (intro, doors, notify) share the height between header and prompt
      line: at least space-12 around and between them, and any extra space the window has
      is spread evenly, so the page breathes on tall windows and never scrolls on short ones
      unless the blocks themselves do not fit. */
@@ -93,8 +72,7 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
     gap: var(--space-3);
   }
 
-  .landingCommand,
-  .landingSchedule {
+  .landingCommand {
     color: var(--color-muted);
     font-size: var(--font-size-small);
     line-height: var(--line-height-small);
@@ -131,10 +109,6 @@ const scheduleSentence = `${DOOR_COUNT} doors, one every other day from ${format
 
   .landingAudience a {
     color: var(--color-text-soft);
-  }
-
-  .landingSchedule {
-    margin-top: var(--space-4);
   }
 
 </style>

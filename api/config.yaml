@@ -62,3 +62,7 @@ session:
 # repository. Look an ID up with: gh api users/<login> --jq .id
 # Quoted, so a value over several lines reads as one.
 previewers: "${PREVIEWERS}"
+
+# Who is on leaderboards without a place on them, because they test every door before it
+# opens: GitHub user IDs separated by spaces. Set by infra/. Empty locally.
+unranked: "${UNRANKED}"

@@ -107,7 +107,14 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
           </figure>
 
           <section class="doorMission" aria-labelledby="door-mission">
-            <h2 class="doorHeading" id="door-mission">mission</h2>
+            <div class="doorMissionHeader">
+              <h2 class="doorHeading" id="door-mission">mission</h2>
+              {/* For whoever fixed it: the page is cached for everyone, so the script below asks
+                  the API and shows it. */}
+              <p class="doorFixed" data-door={page.door} hidden>
+                <span aria-hidden="true">✓ </span>fixed
+              </p>
+            </div>
             {/* A checklist players can tick while they play. The ticks stay in their browser. */}
             <ul class="doorMissionList" data-door={page.door}>
               {page.mission.map((goal) => (
@@ -364,6 +371,15 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
 
 <script>
   import { fetchMe } from '../../lib/account';
+  import { fetchMySolved } from '../../lib/profile';
+
+  // Fixed it: says so next to the mission heading. The API only counts a door once it's open.
+  const fixed = document.querySelector<HTMLElement>('.doorFixed');
+  if (fixed) {
+    fetchMySolved().then((solved) => {
+      fixed.hidden = !solved.has(Number(fixed.dataset.door));
+    });
+  }
 
   // Logged in already, but still here: not a previewer of this door, and logging in again
   // wouldn't change that.
@@ -434,6 +450,35 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
     color: var(--color-muted);
     font-size: var(--font-size-small);
     line-height: var(--line-height-small);
+  }
+
+  /* "mission", and "fixed" beside it once the door is. */
+  .doorMissionHeader {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+
+  .doorMissionHeader .doorHeading {
+    margin-bottom: 0;
+  }
+
+  /* Like the newest door on the landing page: aurora, small, without the glow. Pulled in at
+     top and bottom so it's no taller than the heading: the line doesn't move when it shows. */
+  .doorFixed {
+    margin-block: calc(-1 * var(--space-1));
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-aurora);
+    border-radius: var(--radius-screen);
+    background: var(--color-panel-new);
+    color: var(--color-aurora);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .doorFixed[hidden] {
+    display: none;
   }
 
   .doorTitle {

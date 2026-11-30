@@ -196,6 +196,25 @@ func TestRank(t *testing.T) {
 	}
 }
 
+// An unranked entry comes last with rank 0, however many points, and takes no place.
+func TestRankUnranked(t *testing.T) {
+	got := Rank([]Entry{
+		{ID: 1, Login: "tester", Total: Total{Points: 900}, Unranked: true},
+		{ID: 2, Login: "bob", Total: Total{Points: 100}},
+		{ID: 3, Login: "alice", Total: Total{Points: 300}},
+		{ID: 4, Login: "also-unranked", Total: Total{Points: 50}, Unranked: true},
+	})
+	want := []struct {
+		login string
+		rank  int
+	}{{"alice", 1}, {"bob", 2}, {"tester", 0}, {"also-unranked", 0}}
+	for i, w := range want {
+		if got[i].Login != w.login || got[i].Rank != w.rank {
+			t.Errorf("%d: got %s #%d, want %s #%d", i, got[i].Login, got[i].Rank, w.login, w.rank)
+		}
+	}
+}
+
 // HintCostAt agrees with Score: hints cost until the first pass, also before the opening.
 func TestHintCostAt(t *testing.T) {
 	opens := time.Date(2026, 12, 1, 5, 0, 0, 0, time.UTC)

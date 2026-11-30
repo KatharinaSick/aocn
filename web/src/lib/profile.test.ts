@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assess,
   doorCells,
+  fetchMySolved,
   fetchProfile,
   profileCacheHeaders,
   profileLine,
@@ -77,6 +78,42 @@ describe('fetchProfile', () => {
   });
 });
 
+describe('fetchMySolved', () => {
+  // A fake API: who is logged in (or a status for /me), and their card's answer.
+  const api =
+    (me: { login: string } | number, card: { status: number; body?: unknown } | 'throws' = { status: 200, body: { ...body, own: true } }) =>
+    async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path === '/api/me') {
+        return typeof me === 'number' ? new Response('', { status: me }) : new Response(JSON.stringify(me), { status: 200 });
+      }
+      if (path === '/api/users/Octo') {
+        if (card === 'throws') throw new TypeError('offline');
+        return new Response(JSON.stringify(card.body ?? null), { status: card.status });
+      }
+      throw new Error(`unexpected request to ${path}`);
+    };
+
+  it('has the doors the visitor fixed, from their own card', async () => {
+    expect(await fetchMySolved(api({ login: 'Octo' }))).toEqual(new Set([1]));
+  });
+
+  it('has none when nobody is logged in, without asking for a card', async () => {
+    expect(await fetchMySolved(api(401))).toEqual(new Set());
+  });
+
+  it('has none when the card is not their own', async () => {
+    expect(await fetchMySolved(api({ login: 'Octo' }, { status: 200, body }))).toEqual(new Set());
+  });
+
+  it('has none when the card is missing, the API is down or the request fails', async () => {
+    expect(await fetchMySolved(api({ login: 'Octo' }, { status: 404 }))).toEqual(new Set());
+    expect(await fetchMySolved(api({ login: 'Octo' }, { status: 503 }))).toEqual(new Set());
+    expect(await fetchMySolved(api({ login: 'Octo' }, { status: 200, body: { nonsense: true } }))).toEqual(new Set());
+    expect(await fetchMySolved(api({ login: 'Octo' }, 'throws'))).toEqual(new Set());
+  });
+});
+
 describe('readProfileAnswer', () => {
   it('reads 404 as missing and 5xx as unavailable', () => {
     expect(readProfileAnswer(404, { error: 'nobody here by that name' })).toEqual({ state: 'missing' });
@@ -92,10 +129,10 @@ describe('readProfileAnswer', () => {
   it('reads the leaderboards on a card, and leaves out what makes no sense', () => {
     const answer = readProfileAnswer(200, {
       ...body,
-      leaderboards: [{ id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, final: true }, { name: 'no id' }, null],
+      leaderboards: [{ id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, ranked: 11, final: true }, { name: 'no id' }, null],
     });
     expect(answer.state === 'found' && answer.profile.leaderboards).toEqual([
-      { id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, final: true },
+      { id: 'AbCdEfGh12345_-x', name: 'Platform Team', rank: 1, members: 12, ranked: 11, final: true },
     ]);
   });
 

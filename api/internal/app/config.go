@@ -73,6 +73,13 @@ type Config struct {
 
 	// PreviewerAccess is Previewers, read by ParseConfig.
 	PreviewerAccess Previewers `yaml:"-"`
+
+	// Unranked are on leaderboards without a place on them: see ParseUnranked. GitHub user
+	// IDs, like Previewers.
+	Unranked string `yaml:"unranked"`
+
+	// UnrankedIDs is Unranked, read by ParseConfig.
+	UnrankedIDs map[int64]bool `yaml:"-"`
 }
 
 // ParseConfig reads ./config.yaml relative to the working directory, so the API must
@@ -101,6 +108,9 @@ func ParseConfig() (*Config, error) {
 		return nil, err
 	}
 	if cfg.PreviewerAccess, err = ParsePreviewers(cfg.Previewers); err != nil {
+		return nil, err
+	}
+	if cfg.UnrankedIDs, err = ParseUnranked(cfg.Unranked); err != nil {
 		return nil, err
 	}
 
@@ -203,6 +213,20 @@ func ParsePreviewers(s string) (Previewers, error) {
 		p[id] = PreviewDoors{Doors: doors}
 	}
 	return p, nil
+}
+
+// ParseUnranked reads GitHub user IDs separated by spaces, like "9420018 7654321". Anything
+// else stops the API at startup, so a login put in by mistake can't quietly rank them anyway.
+func ParseUnranked(s string) (map[int64]bool, error) {
+	ids := map[int64]bool{}
+	for _, text := range strings.Fields(s) {
+		id, err := strconv.ParseInt(text, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("unranked: %q must be a GitHub user ID (gh api users/<login> --jq .id)", text)
+		}
+		ids[id] = true
+	}
+	return ids, nil
 }
 
 // Doors lists every door named for a previewer, so the API can refuse doors that aren't in

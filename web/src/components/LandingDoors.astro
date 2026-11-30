@@ -1,0 +1,245 @@
+---
+// Every door on the landing page, and the countdown to the next one. An open door links to
+// its page, and the newest glows as today's door. A door the visitor fixed has a checkmark
+// instead of the arrow. The next door counts down where its lock
+// would be; it and every other closed door are no links. Nothing about what is behind a
+// door, only the schedule.
+//
+// The page is prerendered, so the build draws the doors as they are at build time and the
+// script below sets each door's state from the visitor's clock every second, without a
+// reload or a build. The checkmarks come from the API once the page is shown (the same way
+// the header asks who is logged in), so the page itself stays the same for everyone. A
+// clock that runs ahead only makes a door look open early: its page asks
+// the API, which still says it's closed. Previewers open a closed door by its address.
+import { DOOR_NUMBERS, doorOpensAt, formatStationTimeLong, isDoorOpen } from '../lib/doors';
+import { landingDoors } from '../lib/landingDoors';
+
+const doors = landingDoors(DOOR_NUMBERS, isDoorOpen, new Date());
+const doorNumber = (door: number) => String(door).padStart(2, '0');
+const isOpen = (state: string) => state === 'open' || state === 'newest';
+---
+
+<section class="landingDoorsSection" aria-labelledby="landingDoorsTitle">
+  <h2 class="landingDoorsTitle" id="landingDoorsTitle">
+    <span aria-hidden="true">$ ls doors/</span>
+    <span class="srOnly">doors</span>
+  </h2>
+  <ol class="landingDoors" data-landing-doors>
+    {
+      doors.map(({ door, state }) => (
+        <li>
+          {/* An <a> without href, while closed: no link, not focusable, not clickable. */}
+          <a class="landingDoor" href={isOpen(state) ? `/doors/${door}` : undefined} data-door={door} data-state={state}>
+            <span class="landingDoorNumber" aria-hidden="true">
+              {doorNumber(door)}
+            </span>
+            <span class="landingDoorIcon landingDoorIconClosed" aria-hidden="true">
+              <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="1" y="5" width="8" height="6" rx="1" />
+                <path d="M3 5V3.5a2 2 0 0 1 4 0V5" />
+              </svg>
+            </span>
+            {/* Filled in by the script; empty in the build, so no countdown from build time. */}
+            <span class="landingDoorIcon landingDoorIn" aria-hidden="true" data-landing-in />
+            <span class="landingDoorIcon landingDoorIconOpen" aria-hidden="true">
+              -&gt;
+            </span>
+            <span class="landingDoorIcon landingDoorIconFixed" aria-hidden="true">
+              ✓
+            </span>
+            <span class="srOnly landingDoorLabelClosed">
+              door {door}, opens {formatStationTimeLong(doorOpensAt(door))}
+            </span>
+            <span class="srOnly landingDoorLabelOpen">door {door}, open</span>
+            <span class="srOnly landingDoorLabelNewest">door {door}, open, the newest</span>
+            <span class="srOnly landingDoorLabelFixed">, fixed</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  import { DOOR_NUMBERS, isDoorOpen, nextDoor } from '../lib/doors';
+  import { landingDoors, timeUntil } from '../lib/landingDoors';
+  import { fetchMySolved } from '../lib/profile';
+
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>('[data-landing-doors] [data-door]')].map((link) => [
+      Number(link.dataset.door),
+      link,
+    ]),
+  );
+
+  // The doors the visitor fixed: none until the API answers, and none for anyone logged out.
+  let fixed = new Set<number>();
+
+  // The doors' states, an open door's link and checkmark, and the next door's countdown.
+  const draw = () => {
+    const now = new Date();
+    for (const { door, state, fixed: isFixed } of landingDoors(DOOR_NUMBERS, isDoorOpen, now, fixed)) {
+      const link = links.get(door);
+      if (!link) continue;
+      link.dataset.state = state;
+      link.toggleAttribute('data-fixed', isFixed);
+      if (state === 'open' || state === 'newest') link.href = `/doors/${door}`;
+      else link.removeAttribute('href');
+    }
+    const next = nextDoor(now);
+    const countdown = next && links.get(next.door)?.querySelector('[data-landing-in]');
+    if (next && countdown) countdown.textContent = timeUntil(next.opensAt.getTime() - now.getTime());
+    return next;
+  };
+
+  // Every second until the last door is open.
+  const tick = () => {
+    if (draw()) setTimeout(tick, 1000 - (Date.now() % 1000));
+  };
+  tick();
+
+  fetchMySolved().then((solved) => {
+    fixed = solved;
+    draw();
+  });
+</script>
+
+<style>
+  .landingDoorsSection {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .landingDoorsTitle {
+    color: var(--color-muted);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .landingDoors {
+    display: grid;
+    /* Two rows of six on phones, all doors in one row from tablets up, like the profile card. */
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 800px) {
+    .landingDoors {
+      grid-template-columns: repeat(12, 1fr);
+    }
+  }
+
+  @media (max-width: 799px) {
+    .landingDoors {
+      gap: var(--space-2);
+    }
+  }
+
+  /* Open, by default: a solid white border and an arrow. */
+  .landingDoor {
+    /* The next door's countdown sizes itself to the door, and never widens the door's column. */
+    container-type: inline-size;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6) 0;
+    border: 1px solid var(--color-text);
+    border-radius: var(--radius-screen);
+    background: var(--color-panel);
+    color: var(--color-text);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-bold);
+    text-decoration: none;
+  }
+
+  .landingDoorNumber {
+    font-size: var(--font-size-lead);
+    line-height: var(--line-height-lead);
+  }
+
+  /* An open door lifts a little under the pointer, the newest too; an older one turns aurora. */
+  .landingDoor[href] {
+    transition: transform 150ms ease-out;
+  }
+
+  .landingDoor[href]:hover {
+    border-color: var(--color-aurora);
+    color: var(--color-aurora);
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landingDoor[href] {
+      transition: none;
+    }
+
+    .landingDoor[href]:hover {
+      transform: none;
+    }
+  }
+
+  .landingDoor[data-state='newest'] {
+    border-color: var(--color-aurora);
+    background: var(--color-panel-new);
+    box-shadow: var(--glow-new);
+    color: var(--color-aurora);
+  }
+
+  /* Closed, the next door too: dashed and dimmed. */
+  .landingDoor[data-state='closed'],
+  .landingDoor[data-state='next'] {
+    border-color: var(--color-line);
+    border-style: dashed;
+    color: var(--color-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .landingDoorIcon {
+    display: flex;
+    align-items: center;
+    /* One small line tall, whether it holds the arrow, the lock, the countdown or the bigger
+       checkmark, so every door is the same height. */
+    height: calc(var(--font-size-small) * var(--line-height-small));
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Always white, on the newest door and under the pointer too, so a door that's still to fix
+     never looks like a fixed one with its aurora checkmark. */
+  .landingDoorIconOpen {
+    color: var(--color-text);
+  }
+
+  /* The font's checkmark is small next to the arrow; at lead size it matches it. Aurora, like
+     a fixed door on the profile card. */
+  .landingDoorIconFixed {
+    color: var(--color-aurora);
+    font-size: var(--font-size-lead);
+  }
+
+  /* "23h 59m" is wider than a door on phones and at 800px: there it shrinks to fit. */
+  .landingDoorIn {
+    color: var(--color-aurora);
+    font-size: min(var(--font-size-small), 22cqi);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Each door carries the icons and the screen reader labels for every state; its state
+     shows one of each. The next door shows its countdown where the lock would be. */
+  .landingDoor:not([data-state='closed']) .landingDoorIconClosed,
+  .landingDoor:not([data-state='next']) .landingDoorIn,
+  .landingDoor:not([data-state='open'], [data-state='newest']) .landingDoorIconOpen,
+  .landingDoor[data-fixed] .landingDoorIconOpen,
+  .landingDoor:not([data-fixed]) .landingDoorIconFixed,
+  .landingDoor:not([data-fixed]) .landingDoorLabelFixed,
+  .landingDoor:not([data-state='closed'], [data-state='next']) .landingDoorLabelClosed,
+  .landingDoor:not([data-state='open']) .landingDoorLabelOpen,
+  .landingDoor:not([data-state='newest']) .landingDoorLabelNewest {
+    display: none;
+  }
+</style>

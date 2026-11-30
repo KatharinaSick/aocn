@@ -372,12 +372,13 @@ const counted = computed(() => board.value?.doors.filter((d) => d.counts).length
             <tbody>
               <template v-for="(row, i) in board.standings" :key="rowKey(row, i)">
                 <tr :class="{ leaderboardBoardYou: row.you }">
-                  <td class="leaderboardBoardRank">{{ row.rank }}</td>
+                  <td class="leaderboardBoardRank">{{ row.rank || '–' }}</td>
                   <td class="leaderboardBoardPlayer">
                     <a v-if="row.profilePublic" :href="profileHref(row.login)">@{{ row.login }}</a>
                     <span v-else :class="{ leaderboardBoardQuiet: row.private }">{{ playerName(row) }}</span>
                     <span v-if="row.you" class="leaderboardBoardTag"> · you</span>
                     <span v-if="row.owner" class="leaderboardBoardTag"> · owner</span>
+                    <span v-if="!row.rank" class="leaderboardBoardTag"> · not ranked</span>
                   </td>
                   <td class="leaderboardBoardDoors">
                     <button

@@ -445,6 +445,12 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_storage_bucket.doors.name
       }
 
+      # On leaderboards without a place on them: see var.unranked_github_ids.
+      env {
+        name  = "UNRANKED"
+        value = join(" ", var.unranked_github_ids)
+      }
+
       # The OAuth app "Advent of Cloud Native". Public: the CLI has the same ID.
       env {
         name  = "GITHUB_CLIENT_ID"

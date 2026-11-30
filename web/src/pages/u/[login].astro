@@ -16,6 +16,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { DOOR_COUNT, DOOR_NUMBERS, formatStationDay, formatStationDayLong, isDoorOpen } from '../../lib/doors';
 import { SESSION_COOKIE } from '../../lib/doorPage';
 import { notFound } from '../../lib/notFound';
+import { rankText } from '../../lib/leaderboards';
 import { assess, doorCells, fetchProfile, profileCacheHeaders, profileLine } from '../../lib/profile';
 
 export const prerender = false;
@@ -142,7 +143,7 @@ const doorNumber = (door: number) => String(door).padStart(2, '0');
                     <li class="profileBoard">
                       <a href={`/leaderboards/${board.id}`}>{board.name}</a>
                       <span class="profileBoardRank">
-                        {`#${board.rank} of ${board.members}`}
+                        {rankText(board.rank, board.ranked)}
                         {board.final && ' · final'}
                       </span>
                     </li>

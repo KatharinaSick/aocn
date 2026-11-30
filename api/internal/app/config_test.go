@@ -142,3 +142,21 @@ func TestParsePreviewersRefuses(t *testing.T) {
 		}
 	}
 }
+
+func TestParseUnranked(t *testing.T) {
+	ids, err := ParseUnranked(" 9420018\n7654321 ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ids) != 2 || !ids[9420018] || !ids[7654321] {
+		t.Errorf("got %v", ids)
+	}
+	if empty, err := ParseUnranked(""); err != nil || len(empty) != 0 {
+		t.Errorf("empty: got %v, %v", empty, err)
+	}
+	for _, s := range []string{"someone", "-1", "0", "9420018:all"} {
+		if _, err := ParseUnranked(s); err == nil {
+			t.Errorf("%q: want an error", s)
+		}
+	}
+}

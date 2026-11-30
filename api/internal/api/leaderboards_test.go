@@ -39,7 +39,8 @@ type boardAPI struct {
 	clock   *time.Time
 }
 
-func boardsAt(t *testing.T) boardAPI {
+// boardsAt is the API at boardNow, with the players in unranked kept off the places.
+func boardsAt(t *testing.T, unranked ...int64) boardAPI {
 	t.Helper()
 	pool := dbtest.Pool(t, "api_leaderboards")
 	ctx := context.Background()
@@ -62,6 +63,10 @@ func boardsAt(t *testing.T) boardAPI {
 		Accounts:   accounts,
 		SessionKey: sessionKey,
 		Now:        func() time.Time { return *a.clock },
+		Unranked:   map[int64]bool{},
+	}
+	for _, id := range unranked {
+		boards.Unranked[id] = true
 	}
 	a.Handler = NewHandler(nopLogger{}, Subscriptions{}, Doors{}, Auth{}, Profiles{
 		Schedule:   sched,
@@ -613,8 +618,28 @@ func TestStandings(t *testing.T) {
 	}
 	// Bob's rank on his list says the same.
 	mine := decode[myLeaderboardsResponse](t, a.as(bob, http.MethodGet, "/me/leaderboards", ""), http.StatusOK)
-	if len(mine.Leaderboards) != 1 || mine.Leaderboards[0].Rank != 2 || !mine.Leaderboards[0].Final {
+	if len(mine.Leaderboards) != 1 || mine.Leaderboards[0].Rank != 2 || mine.Leaderboards[0].Ranked != 3 || !mine.Leaderboards[0].Final {
 		t.Errorf("bob's list: %+v", mine)
+	}
+}
+
+// An unranked player isn't counted in what a place is out of: last place on a board of two
+// ranked players and the author is "#2 of 2", never "of 3".
+func TestUnrankedArentCountedInTheRankedMembers(t *testing.T) {
+	a := boardsAt(t, alice)
+	b := a.create(t, alice, "Crew")
+	a.join(t, b, bob)
+	a.join(t, b, carol)
+	a.record(t, carol, 1, true, door1OpensAt.Add(time.Hour))
+
+	for _, tt := range []struct {
+		player       int64
+		rank, ranked int
+	}{{carol, 1, 2}, {bob, 2, 2}, {alice, 0, 2}} {
+		mine := decode[myLeaderboardsResponse](t, a.as(tt.player, http.MethodGet, "/me/leaderboards", ""), http.StatusOK)
+		if len(mine.Leaderboards) != 1 || mine.Leaderboards[0].Rank != tt.rank || mine.Leaderboards[0].Ranked != tt.ranked || mine.Leaderboards[0].Members != 3 {
+			t.Errorf("player %d's list: %+v", tt.player, mine.Leaderboards)
+		}
 	}
 }
 
@@ -638,11 +663,11 @@ func TestCardListsTheLeaderboardsTheViewerMaySee(t *testing.T) {
 		viewer int64
 		want   []cardLeaderboard
 	}{
-		{"logged out", 0, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2}}},
-		{"in neither", mallory, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2}}},
-		{"in the public one", carol, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2}}},
-		{"in the private one", bob, []cardLeaderboard{{ID: team.ID, Name: "Secret Team", Rank: 1, Members: 2}, {ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2}}},
-		{"the owner of the card", alice, []cardLeaderboard{{ID: team.ID, Name: "Secret Team", Rank: 1, Members: 2}, {ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2}}},
+		{"logged out", 0, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2, Ranked: 2}}},
+		{"in neither", mallory, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2, Ranked: 2}}},
+		{"in the public one", carol, []cardLeaderboard{{ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2, Ranked: 2}}},
+		{"in the private one", bob, []cardLeaderboard{{ID: team.ID, Name: "Secret Team", Rank: 1, Members: 2, Ranked: 2}, {ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2, Ranked: 2}}},
+		{"the owner of the card", alice, []cardLeaderboard{{ID: team.ID, Name: "Secret Team", Rank: 1, Members: 2, Ranked: 2}, {ID: crew.ID, Name: "Public Crew", Rank: 2, Members: 2, Ranked: 2}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { accountAt, fetchMe, isProfilePath, loginHref, profileHref } from './account';
 
 const opensAt = new Date('2026-12-01T06:00:00+01:00');
@@ -26,6 +26,18 @@ describe('fetchMe', () => {
         throw new TypeError('offline');
       }),
     ).toBeNull();
+  });
+
+  it('asks once per page, however many scripts want to know', async () => {
+    const asked = vi.fn(answering(200, me));
+    vi.stubGlobal('fetch', asked);
+    try {
+      expect(await Promise.all([fetchMe(), fetchMe()])).toEqual([me, me]);
+      expect(await fetchMe()).toEqual(me);
+      expect(asked).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -183,23 +183,31 @@ type Entry struct {
 	ID    int64
 	Login string
 	Total Total
+	// Unranked leaves them out of the places: someone who tests every door before it opens
+	// would take one that isn't theirs to take.
+	Unranked bool
 }
 
 // Ranked is an entry with its place.
 type Ranked struct {
 	Entry
 	// Rank is shared by everyone with the same points and failed verifies: 1, 2, 3, 3, 5.
+	// It's 0 for an unranked entry.
 	Rank int
 }
 
 // Rank orders entries by points, then fewer failed verifies, and gives everyone with the
 // same of both the same rank. Within a rank, names are in alphabetical order. There's no
-// third tie-break: anything based on time would bring speed back.
+// third tie-break: anything based on time would bring speed back. Unranked entries come
+// last, in the same order, with rank 0, and take no place from anyone.
 func Rank(entries []Entry) []Ranked {
 	sorted := make([]Entry, len(entries))
 	copy(sorted, entries)
 	sort.SliceStable(sorted, func(i, j int) bool {
 		a, b := sorted[i], sorted[j]
+		if a.Unranked != b.Unranked {
+			return b.Unranked
+		}
 		if a.Total.Points != b.Total.Points {
 			return a.Total.Points > b.Total.Points
 		}
@@ -213,6 +221,10 @@ func Rank(entries []Entry) []Ranked {
 	})
 	ranked := make([]Ranked, len(sorted))
 	for i, e := range sorted {
+		if e.Unranked {
+			ranked[i] = Ranked{Entry: e}
+			continue
+		}
 		rank := i + 1
 		if i > 0 {
 			prev := ranked[i-1]

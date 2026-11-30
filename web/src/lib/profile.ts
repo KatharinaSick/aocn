@@ -6,6 +6,7 @@
  * else gets the same 404 as for a login nobody has. So the visitor's session goes along, and
  * the owner's own view, the only one that differs, is kept out of every cache.
  */
+import { fetchMe } from './account';
 import { SESSION_COOKIE } from './doorPage';
 import type { PolaMood } from './polaFace';
 
@@ -29,6 +30,8 @@ export interface CardLeaderboard {
   name: string;
   rank: number;
   members: number;
+  /** How many members have a place: what rank is out of. */
+  ranked: number;
   final: boolean;
 }
 
@@ -62,6 +65,30 @@ export async function fetchProfile(
     return { state: 'unavailable' };
   }
   return readProfileAnswer(response.status, await response.json().catch(() => null));
+}
+
+/**
+ * The doors the visitor fixed, for the landing page's checkmarks: asked from the browser
+ * after the page is shown, so the prerendered page stays the same for everyone. Their own
+ * card, through the /api proxy with their session cookie: who is logged in, then their card,
+ * which the API gives its owner even while it's private. Nobody logged in, an answer that
+ * isn't their own card, or anything failing: no doors, and the page looks as it would
+ * logged out.
+ */
+export async function fetchMySolved(fetchFn?: typeof fetch): Promise<Set<number>> {
+  const me = await fetchMe(fetchFn);
+  if (!me) {
+    return new Set();
+  }
+  try {
+    const response = await (fetchFn ?? fetch)(`/api/users/${encodeURIComponent(me.login)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    const answer = readProfileAnswer(response.status, await response.json().catch(() => null));
+    return answer.state === 'found' && answer.profile.own ? new Set(answer.profile.solved.keys()) : new Set();
+  } catch {
+    return new Set();
+  }
 }
 
 /** Reads the API's answer to GET /users/{login}. An answer that makes no sense throws. */
@@ -98,6 +125,7 @@ export function readProfileAnswer(status: number, body: unknown): ProfileAnswer 
           name: l.name as string,
           rank: typeof l.rank === 'number' ? l.rank : 0,
           members: typeof l.members === 'number' ? l.members : 0,
+          ranked: typeof l.ranked === 'number' ? l.ranked : 0,
           final: l.final === true,
         })),
     },
