@@ -1,7 +1,8 @@
 /**
  * The doors on the landing page at a moment: closed, the next to open (which counts down),
- * open, or the newest open one, which the page shows as today's door. Only from the schedule,
- * which is public: nothing about what is behind a door.
+ * open, or the newest open one, which the page shows as today's door; and whether the
+ * visitor fixed it. Only from the schedule, which is public, and the visitor's own results:
+ * nothing about what is behind a door.
  *
  * The page is prerendered, so its script runs this in the browser with the visitor's clock.
  * The door page itself asks the API, which has the final word.
@@ -12,12 +13,16 @@ export type LandingDoorState = 'closed' | 'next' | 'open' | 'newest';
 export interface LandingDoor {
   door: number;
   state: LandingDoorState;
+  /** Whether the visitor fixed it. Only ever true for an open door. */
+  fixed: boolean;
 }
 
 export function landingDoors(
   doorNumbers: number[],
   isDoorOpen: (door: number, now: Date) => boolean,
   now: Date,
+  /** The doors the visitor fixed, from the API; none when nobody is logged in. */
+  fixed: ReadonlySet<number> = new Set(),
 ): LandingDoor[] {
   const open = doorNumbers.filter((door) => isDoorOpen(door, now));
   const newest = open.at(-1);
@@ -25,6 +30,7 @@ export function landingDoors(
   return doorNumbers.map((door) => ({
     door,
     state: door === newest ? 'newest' : open.includes(door) ? 'open' : door === next ? 'next' : 'closed',
+    fixed: open.includes(door) && fixed.has(door),
   }));
 }
 

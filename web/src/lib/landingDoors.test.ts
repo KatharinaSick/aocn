@@ -36,6 +36,26 @@ describe('landingDoors', () => {
   });
 });
 
+describe('landingDoors, fixed', () => {
+  const fixedAt = (iso: string, fixed: number[]) =>
+    landingDoors(numbers, isDoorOpen, new Date(iso), new Set(fixed))
+      .filter((d) => d.fixed)
+      .map((d) => d.door);
+
+  it('has no door fixed without results', () => {
+    expect(landingDoors(numbers, isDoorOpen, new Date('2026-12-06T12:00:00Z')).some((d) => d.fixed)).toBe(false);
+  });
+
+  it('marks the open doors the visitor fixed, the newest too', () => {
+    expect(fixedAt('2026-12-06T12:00:00Z', [1, 5])).toEqual([1, 5]);
+  });
+
+  it('never marks a door that is not open, whatever the results say', () => {
+    expect(fixedAt('2026-12-01T04:59:59.999Z', [1])).toEqual([]);
+    expect(fixedAt('2026-12-06T12:00:00Z', [1, 7, 9])).toEqual([1]);
+  });
+});
+
 describe('timeUntil', () => {
   const SECOND = 1000;
   const MINUTE = 60 * SECOND;

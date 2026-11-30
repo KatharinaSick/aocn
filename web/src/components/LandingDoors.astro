@@ -1,12 +1,15 @@
 ---
 // Every door on the landing page, and the countdown to the next one. An open door links to
-// its page, and the newest glows as today's door. The next door counts down where its lock
+// its page, and the newest glows as today's door. A door the visitor fixed has a checkmark
+// instead of the arrow. The next door counts down where its lock
 // would be; it and every other closed door are no links. Nothing about what is behind a
 // door, only the schedule.
 //
 // The page is prerendered, so the build draws the doors as they are at build time and the
 // script below sets each door's state from the visitor's clock every second, without a
-// reload or a build. A clock that runs ahead only makes a door look open early: its page asks
+// reload or a build. The checkmarks come from the API once the page is shown (the same way
+// the header asks who is logged in), so the page itself stays the same for everyone. A
+// clock that runs ahead only makes a door look open early: its page asks
 // the API, which still says it's closed. Previewers open a closed door by its address.
 import { DOOR_NUMBERS, doorOpensAt, formatStationTimeLong, isDoorOpen } from '../lib/doors';
 import { landingDoors } from '../lib/landingDoors';
@@ -41,11 +44,15 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
             <span class="landingDoorIcon landingDoorIconOpen" aria-hidden="true">
               -&gt;
             </span>
+            <span class="landingDoorIcon landingDoorIconFixed" aria-hidden="true">
+              ✓
+            </span>
             <span class="srOnly landingDoorLabelClosed">
               door {door}, opens {formatStationTimeLong(doorOpensAt(door))}
             </span>
             <span class="srOnly landingDoorLabelOpen">door {door}, open</span>
             <span class="srOnly landingDoorLabelNewest">door {door}, open, the newest</span>
+            <span class="srOnly landingDoorLabelFixed">, fixed</span>
           </a>
         </li>
       ))
@@ -56,6 +63,7 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
 <script>
   import { DOOR_NUMBERS, isDoorOpen, nextDoor } from '../lib/doors';
   import { landingDoors, timeUntil } from '../lib/landingDoors';
+  import { fetchMySolved } from '../lib/profile';
 
   const links = new Map(
     [...document.querySelectorAll<HTMLAnchorElement>('[data-landing-doors] [data-door]')].map((link) => [
@@ -64,23 +72,36 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
     ]),
   );
 
-  // Every second: the doors' states, an open door's link, and the next door's countdown.
-  const tick = () => {
+  // The doors the visitor fixed: none until the API answers, and none for anyone logged out.
+  let fixed = new Set<number>();
+
+  // The doors' states, an open door's link and checkmark, and the next door's countdown.
+  const draw = () => {
     const now = new Date();
-    for (const { door, state } of landingDoors(DOOR_NUMBERS, isDoorOpen, now)) {
+    for (const { door, state, fixed: isFixed } of landingDoors(DOOR_NUMBERS, isDoorOpen, now, fixed)) {
       const link = links.get(door);
       if (!link) continue;
       link.dataset.state = state;
+      link.toggleAttribute('data-fixed', isFixed);
       if (state === 'open' || state === 'newest') link.href = `/doors/${door}`;
       else link.removeAttribute('href');
     }
     const next = nextDoor(now);
-    if (!next) return;
-    const countdown = links.get(next.door)?.querySelector('[data-landing-in]');
-    if (countdown) countdown.textContent = timeUntil(next.opensAt.getTime() - now.getTime());
-    setTimeout(tick, 1000 - (Date.now() % 1000));
+    const countdown = next && links.get(next.door)?.querySelector('[data-landing-in]');
+    if (next && countdown) countdown.textContent = timeUntil(next.opensAt.getTime() - now.getTime());
+    return next;
+  };
+
+  // Every second until the last door is open.
+  const tick = () => {
+    if (draw()) setTimeout(tick, 1000 - (Date.now() % 1000));
   };
   tick();
+
+  fetchMySolved().then((solved) => {
+    fixed = solved;
+    draw();
+  });
 </script>
 
 <style>
@@ -120,6 +141,8 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
 
   /* Open, by default: a solid white border and an arrow. */
   .landingDoor {
+    /* The next door's countdown sizes itself to the door, and never widens the door's column. */
+    container-type: inline-size;
     display: grid;
     justify-items: center;
     gap: var(--space-2);
@@ -179,13 +202,29 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
   .landingDoorIcon {
     display: flex;
     align-items: center;
-    /* One line of text tall, whether it holds the arrow, the lock or the countdown. */
-    height: 1lh;
+    /* One small line tall, whether it holds the arrow, the lock, the countdown or the bigger
+       checkmark, so every door is the same height. */
+    height: calc(var(--font-size-small) * var(--line-height-small));
     font-weight: var(--font-weight-regular);
   }
 
+  /* Always white, on the newest door and under the pointer too, so a door that's still to fix
+     never looks like a fixed one with its aurora checkmark. */
+  .landingDoorIconOpen {
+    color: var(--color-text);
+  }
+
+  /* The font's checkmark is small next to the arrow; at lead size it matches it. Aurora, like
+     a fixed door on the profile card. */
+  .landingDoorIconFixed {
+    color: var(--color-aurora);
+    font-size: var(--font-size-lead);
+  }
+
+  /* "23h 59m" is wider than a door on phones and at 800px: there it shrinks to fit. */
   .landingDoorIn {
     color: var(--color-aurora);
+    font-size: min(var(--font-size-small), 22cqi);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -195,6 +234,9 @@ const isOpen = (state: string) => state === 'open' || state === 'newest';
   .landingDoor:not([data-state='closed']) .landingDoorIconClosed,
   .landingDoor:not([data-state='next']) .landingDoorIn,
   .landingDoor:not([data-state='open'], [data-state='newest']) .landingDoorIconOpen,
+  .landingDoor[data-fixed] .landingDoorIconOpen,
+  .landingDoor:not([data-fixed]) .landingDoorIconFixed,
+  .landingDoor:not([data-fixed]) .landingDoorLabelFixed,
   .landingDoor:not([data-state='closed'], [data-state='next']) .landingDoorLabelClosed,
   .landingDoor:not([data-state='open']) .landingDoorLabelOpen,
   .landingDoor:not([data-state='newest']) .landingDoorLabelNewest {

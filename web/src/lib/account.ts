@@ -15,8 +15,20 @@ export interface Me {
 /** What the header shows. */
 export type Account = { state: 'loggedIn'; me: Me } | { state: 'loggedOut' } | { state: 'hidden' };
 
-/** Asks the API who is logged in. Anything but a clear answer counts as nobody. */
-export async function fetchMe(fetchFn: typeof fetch = fetch): Promise<Me | null> {
+let askedOnThisPage: Promise<Me | null> | undefined;
+
+/**
+ * Asks the API who is logged in. Anything but a clear answer counts as nobody. Asked once
+ * per page however many scripts want to know: logging in or out always loads a new page.
+ * A fetchFn of its own (tests) asks every time.
+ */
+export function fetchMe(fetchFn?: typeof fetch): Promise<Me | null> {
+  if (fetchFn) return askMe(fetchFn);
+  askedOnThisPage ??= askMe(fetch);
+  return askedOnThisPage;
+}
+
+async function askMe(fetchFn: typeof fetch): Promise<Me | null> {
   try {
     const response = await fetchFn('/api/me', { headers: { Accept: 'application/json' } });
     if (response.status !== 200) {

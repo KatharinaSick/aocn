@@ -33,7 +33,6 @@ const structuredData = toJsonLd(landingStructuredData(description, new URL('/soc
       </p>
     </div>
 
-
     <LandingDoors />
 
     <div class="landingNotify">
@@ -55,7 +54,7 @@ const structuredData = toJsonLd(landingStructuredData(description, new URL('/soc
     pointer-events: none;
   }
 
-  /* Four blocks (intro, countdown, doors, notify) share the height between header and prompt
+  /* Three blocks (intro, doors, notify) share the height between header and prompt
      line: at least space-12 around and between them, and any extra space the window has
      is spread evenly, so the page breathes on tall windows and never scrolls on short ones
      unless the blocks themselves do not fit. */
