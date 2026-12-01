@@ -35,7 +35,7 @@ door_ports() {
 # gets a fix from a newer image once its line here changes.
 door_image() {
   case "$1" in
-    1 | 3) echo ghcr.io/katharinasick/aocn-devcontainer:0.5.4 ;;
+    1 | 3) echo ghcr.io/katharinasick/aocn-devcontainer:0.6.2 ;;
     *) echo "$image" ;;
   esac
 }
