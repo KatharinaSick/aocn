@@ -27,6 +27,7 @@ door_ports() {
   case "$1" in
     1) echo 30100 ;;
     3) echo 30200 ;;
+    7) echo 30300 ;;
   esac
 }
 
