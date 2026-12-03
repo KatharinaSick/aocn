@@ -87,7 +87,7 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
           )}
           <p class="doorCommand">$ aocn open {page.door}</p>
           <h1 class="doorTitle">
-            door {number} · {page.title.toLowerCase()}<span class="doorUnderscore" aria-hidden="true">_</span>
+            door {number} · {page.title}<span class="doorUnderscore" aria-hidden="true">_</span>
           </h1>
         </header>
 
