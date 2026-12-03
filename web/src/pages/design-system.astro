@@ -194,7 +194,7 @@ const colorGroups = [
       <div class="designSystemGroup">
         <h3 class="designSystemGroupTitle">ghost</h3>
         <p class="designSystemUsage">
-          <code>ghost</code> <code class="designSystemValue">{value('color-ghost')}</code> — redaction
+          <code>ghost</code> <code class="designSystemValue">{value('color-ghost')}</code> — redaction{' '}
           <span class="designSystemGhost" aria-hidden="true">▒▒▒▒</span> and decorative colons only. Never real text
           ({contrast('color-ghost', 'color-bg')}:1 on bg), always <code>aria-hidden</code>.
         </p>
@@ -390,7 +390,7 @@ const colorGroups = [
             hint joins it with the keys.
           </li>
           <li>
-            On mobile it is three lines, aligned right: the GitHub mark with the word GitHub, the credits and the supporter, then
+            On mobile it is three lines, aligned right: the GitHub mark with the word GitHub, the credits and the supporter, then{' '}
             <code>privacy</code> and <code>imprint</code>. The domain and the vim keys hint are left out there. Touch
             screens never show the vim keys hint: the keys need a keyboard.
           </li>
@@ -418,7 +418,7 @@ const colorGroups = [
           </li>
           <li>
             <code>wide</code> drops the 72-character column, for a page with a table that needs the room: a leaderboard.
-            Its text keeps itself readable. A title only known in the browser (the leaderboard's name) replaces
+            Its text keeps itself readable. A title only known in the browser (the leaderboard's name) replaces{' '}
             <code>.textPageTitleText</code>.
           </li>
         </ul>
@@ -442,7 +442,7 @@ const colorGroups = [
             and <code>line-strong</code> is 1.7:1.
           </li>
           <li>
-            With <code>href</code> it is a link with the same look, for actions that are a URL: <code>add to calendar</code>
+            With <code>href</code> it is a link with the same look, for actions that are a URL: <code>add to calendar</code>{' '}
             is <code>/calendar.ics</code>.
           </li>
           <li>
@@ -501,7 +501,7 @@ const colorGroups = [
         </div>
         <ul class="designSystemRules">
           <li>
-            Square, on <code>bg</code> with a <code>dim</code> border (3:1 against the page), placeholder in
+            Square, on <code>bg</code> with a <code>dim</code> border (3:1 against the page), placeholder in{' '}
             <code>dim</code>, an <code>aurora</code> focus outline.
           </li>
           <li>
@@ -522,7 +522,7 @@ const colorGroups = [
         </div>
         <ul class="designSystemRules">
           <li>
-            A key drawn like a keyboard key: <code>line-strong</code> border with a thicker bottom edge,
+            A key drawn like a keyboard key: <code>line-strong</code> border with a thicker bottom edge,{' '}
             <code>small</code> text. Only in the help overlay; pages never show a legend, they only say "press ? for vim keys".
           </li>
           <li><code>:q</code> is never drawn as a keycap, or listed anywhere.</li>
@@ -537,13 +537,13 @@ const colorGroups = [
         </p>
         <ul class="designSystemRules">
           <li>
-            Keys work anywhere without clicking first, never while typing in a field and never with Ctrl, Cmd or Alt.
+            Keys work anywhere without clicking first, never while typing in a field and never with Ctrl, Cmd or Alt.{' '}
             <code>h j k l</code> move the focus to the nearest link or button in that direction
             (<code>lib/spatial.ts</code>). They skip text fields, where letters type; Esc leaves a field. The commands live in <code>lib/vim.ts</code>. Both have
             tests.
           </li>
           <li>
-            The statusline appears once someone uses a key: <code>NORMAL</code> in
+            The statusline appears once someone uses a key: <code>NORMAL</code> in{' '}
             <code>aurora</code>, <code>COMMAND</code> in <code>signal</code>, errors in <code>error</code>. It is fixed to the bottom of the
             window, and the page gets room for it. Screen readers hear messages through a live region.
           </li>
