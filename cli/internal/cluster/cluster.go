@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -18,13 +19,22 @@ import (
 // Name is the kind cluster's name. Its control plane is reachable as Name+"-control-plane".
 const Name = "aocn"
 
-// nodeImage is the Kubernetes version every door runs on. kubectl in the devcontainer
-// matches it.
+// nodeImage is the Kubernetes version a door runs on unless its kind config names another.
+// kubectl in the devcontainer matches it.
 const nodeImage = "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
 
+// nodeImageLine is a node's image in a kind config, outside a comment.
+var nodeImageLine = regexp.MustCompile(`(?m)^[ \t]*(-[ \t]+)?image:[ \t]*[^\s#]`)
+
+// namesNodeImage is whether a kind config names its nodes' image, so a door can run on
+// another Kubernetes version than the default.
+func namesNodeImage(config []byte) bool {
+	return nodeImageLine.Match(config)
+}
+
 // Recreate deletes the cluster and creates a new one, so every door starts from the same
-// clean cluster. config is the door's kind config, or "" for a plain cluster. The name and
-// the node image are set here, whatever the config says.
+// clean cluster. config is the door's kind config, or "" for a plain cluster. The name is
+// set here, whatever the config says, and so is the node image, unless the config names one.
 func Recreate(ctx context.Context, out io.Writer, config string) error {
 	if err := preflight(ctx); err != nil {
 		return err
@@ -33,8 +43,17 @@ func Recreate(ctx context.Context, out io.Writer, config string) error {
 		return err
 	}
 
-	args := []string{"create", "cluster", "--name", Name, "--image", nodeImage}
-	if config != "" {
+	args := []string{"create", "cluster", "--name", Name}
+	if config == "" {
+		args = append(args, "--image", nodeImage)
+	} else {
+		data, err := os.ReadFile(config)
+		if err != nil {
+			return err
+		}
+		if !namesNodeImage(data) {
+			args = append(args, "--image", nodeImage)
+		}
 		args = append(args, "--config", config)
 	}
 	if err := run.Stream(ctx, out, "kind", args...); err != nil {
