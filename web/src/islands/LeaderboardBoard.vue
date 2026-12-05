@@ -351,7 +351,7 @@ const counted = computed(() => board.value?.doors.filter((d) => d.counts).length
             join this leaderboard
           </button>
           <a v-else class="button button-primary" :href="loginHref(path)">log in with GitHub to join</a>
-          <span class="leaderboardBoardQuiet">Members see your GitHub name and your points. Anyone with this page's link sees your points too, and your name if your profile card is public.</span>
+          <span class="leaderboardBoardQuiet">Members see your GitHub name and your points. It's public, so anyone sees your points too, and your name if your profile card is public.</span>
         </div>
         <p v-if="message.where === 'head'" class="leaderboardBoardMessage" data-message="head" tabindex="-1">{{ message.text }}</p>
       </section>
@@ -451,7 +451,7 @@ const counted = computed(() => board.value?.doors.filter((d) => d.counts).length
         <h2 id="leaderboardBoardInvite">invite</h2>
         <p v-if="!board.public">Anyone with this link can join, and see the standings once they're in.</p>
         <p v-else-if="board.openJoin">Anyone can join right from this page. The link works too.</p>
-        <p v-else>Anyone with this page's link can watch. Only people with the invite link can join.</p>
+        <p v-else>Anyone can watch: it's listed on the leaderboards page. Only people with the invite link can join.</p>
         <label class="textInputLabel" for="leaderboardBoardInviteLink">invite link</label>
         <div class="leaderboardBoardActions">
           <input id="leaderboardBoardInviteLink" class="textInput leaderboardBoardGrow" type="text" readonly :value="invite" @focus="($event.target as HTMLInputElement).select()" />
@@ -490,8 +490,8 @@ const counted = computed(() => board.value?.doors.filter((d) => d.counts).length
             private: only members see it
           </label>
           <label class="leaderboardBoardCheck">
-            <input type="radio" v-model="visibility" name="leaderboardBoardVisibility" value="public" :disabled="busy" @change="patch({ public: true }, 'public: anyone with the link sees it')" />
-            public: anyone with the link sees it
+            <input type="radio" v-model="visibility" name="leaderboardBoardVisibility" value="public" :disabled="busy" @change="patch({ public: true }, 'public: listed on the leaderboards page, anyone sees it')" />
+            public: listed on the leaderboards page, anyone sees it
           </label>
         </fieldset>
 

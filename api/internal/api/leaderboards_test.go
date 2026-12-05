@@ -230,6 +230,36 @@ func TestPublicLeaderboard(t *testing.T) {
 	}
 }
 
+// The public boards are listed to anyone, most members first; private ones never.
+func TestListPublicLeaderboards(t *testing.T) {
+	a := boardsAt(t)
+	small := a.create(t, alice, "Small Crew")
+	big := a.create(t, alice, "Big Crew")
+	hidden := a.create(t, alice, "Secret Crew")
+	a.join(t, big, bob)
+	a.join(t, hidden, bob)
+	a.join(t, hidden, carol)
+	a.makePublic(t, small, false)
+	a.makePublic(t, big, true)
+	for name, id := range map[string]int64{"logged out": 0, "not a member": mallory, "member": bob} {
+		rec := a.as(id, http.MethodGet, "/leaderboards", "")
+		got := decode[publicLeaderboardsResponse](t, rec, http.StatusOK)
+		if len(got.Leaderboards) != 2 {
+			t.Fatalf("%s: %+v", name, got.Leaderboards)
+		}
+		first, second := got.Leaderboards[0], got.Leaderboards[1]
+		if first.ID != big.ID || first.Name != "Big Crew" || first.Owner != "alice" || first.Members != 2 || !first.OpenJoin {
+			t.Errorf("%s: first %+v", name, first)
+		}
+		if second.ID != small.ID || second.Members != 1 || second.OpenJoin {
+			t.Errorf("%s: second %+v", name, second)
+		}
+		if body := rec.Body.String(); strings.Contains(body, "Secret") || strings.Contains(body, big.JoinCode) || strings.Contains(body, small.JoinCode) {
+			t.Errorf("%s: gave away too much: %s", name, body)
+		}
+	}
+}
+
 func TestCreateLeaderboard(t *testing.T) {
 	a := boardsAt(t)
 	if rec := a.as(0, http.MethodPost, "/me/leaderboards", `{"name": "x"}`); rec.Code != http.StatusUnauthorized {

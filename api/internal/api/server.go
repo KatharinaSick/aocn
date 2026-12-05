@@ -74,6 +74,7 @@ func addRoutes(mux *http.ServeMux, log app.Logger, subscriptions Subscriptions, 
 	joins := limitByIP(joinLimit, joinWindow, tooManyLeaderboardRequests)
 	views := limitByIP(viewLimit, viewWindow, tooManyLeaderboardRequests)
 	mux.Handle("GET /me/leaderboards", views(handleMyLeaderboards(log, boards)))
+	mux.Handle("GET /leaderboards", views(handlePublicLeaderboards(log, boards)))
 	mux.Handle("POST /me/leaderboards", creates(handleCreateLeaderboard(log, boards)))
 	mux.Handle("GET /leaderboards/{id}", views(handleLeaderboard(log, boards)))
 	mux.Handle("PATCH /leaderboards/{id}", handleUpdateLeaderboard(log, boards))

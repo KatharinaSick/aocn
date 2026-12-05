@@ -18,6 +18,7 @@ import {
   rowKey,
   readJoinPreview,
   readMyBoards,
+  readPublicBoards,
   readNothing,
   skippedLocalTime,
   toLocalInput,
@@ -237,5 +238,24 @@ describe('doorCells', () => {
     expect(doorCells(b.doors, b.standings[1], now).map((c) => c.state)).toEqual(['open', 'open', 'closed']);
     // Open, but after the board's deadline.
     expect(doorCells(b.doors, b.standings[1], new Date('2026-12-06T00:00:00Z'))[2].label).toBe('door 5: opened after the deadline');
+  });
+});
+
+describe('readPublicBoards', () => {
+  it('reads the list, and leaves out what is not a board', () => {
+    const got = readPublicBoards({
+      leaderboards: [
+        { id: ID, name: 'KubeCon Crew', owner: 'alice', members: 12, openJoin: true, countsUntil: '2026-12-31T22:59:00Z', final: false },
+        { id: ID, name: '' },
+        'nope',
+      ],
+    });
+    expect(got).toEqual([
+      { id: ID, name: 'KubeCon Crew', owner: 'alice', members: 12, openJoin: true, countsUntil: new Date('2026-12-31T22:59:00Z'), final: false },
+    ]);
+  });
+
+  it('is null without a list', () => {
+    expect(readPublicBoards({})).toBeNull();
   });
 });

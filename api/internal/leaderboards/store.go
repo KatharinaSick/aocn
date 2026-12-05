@@ -182,6 +182,31 @@ func (s *Store) OfMember(ctx context.Context, githubUserID int64) ([]Leaderboard
 	return boards, rows.Err()
 }
 
+// MaxListed is how many public boards the list shows.
+const MaxListed = 100
+
+// Public returns the public leaderboards, most members first, then oldest first: at most
+// MaxListed of them.
+func (s *Store) Public(ctx context.Context) ([]Leaderboard, error) {
+	rows, err := s.pool.Query(ctx, "SELECT "+columns+` FROM leaderboards l
+		WHERE l.public
+		ORDER BY (SELECT count(*) FROM leaderboard_members m WHERE m.leaderboard_id = l.id) DESC, l.created_at, l.id
+		LIMIT $1`, MaxListed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	boards := []Leaderboard{}
+	for rows.Next() {
+		l, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		boards = append(boards, l)
+	}
+	return boards, rows.Err()
+}
+
 // checkJoined is ErrTooManyJoined if the player is on MaxJoined boards already. The caller
 // holds the lock on the player.
 func checkJoined(ctx context.Context, tx pgx.Tx, githubUserID int64) error {
