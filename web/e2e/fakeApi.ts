@@ -86,6 +86,8 @@ createServer((req, res) => {
     res.end('{"login":"example","avatarUrl":""}');
   } else if (req.url === '/me/leaderboards') {
     res.end(JSON.stringify({ leaderboards: [{ id: BOARD_ID, name: board.name, public: true, own: true, members: 3, countsUntil: board.countsUntil, final: false, rank: 1 }], owned: 1, maxOwned: 3 }));
+  } else if (req.url === '/leaderboards') {
+    res.end(JSON.stringify({ leaderboards: [{ id: BOARD_ID, name: board.name, owner: 'example', members: 3, openJoin: false, countsUntil: board.countsUntil, final: false }] }));
   } else if (req.url === `/leaderboards/${BOARD_ID}`) {
     res.end(JSON.stringify(board));
   } else if (req.url === `/join/${JOIN_CODE}`) {

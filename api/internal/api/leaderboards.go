@@ -21,13 +21,14 @@ import (
 	"github.com/katharinasick/aocn/api/internal/users"
 )
 
-// Leaderboards players make for their own groups. There's no global one, and no list of
-// public ones, so nothing becomes a global one either.
+// Leaderboards players make for their own groups. There's no global one. The public ones are
+// listed for anyone to find, the private ones never.
 //
 // Everything here decides itself who may see or change what; the website only shows it:
 //
 //   - A private board is only shown to its members. To everyone else it's the same 404 as an
-//     ID nobody has, so it doesn't even tell that it exists. A public one is shown to anyone.
+//     ID nobody has, so it doesn't even tell that it exists. A public one is shown to anyone,
+//     and listed on the leaderboards page.
 //   - Only the owner changes a board's settings, makes a new invite link, removes members and
 //     deletes it. A member who isn't the owner gets 403 for those; anyone else the 404.
 //   - Joining needs the invite link's code, which isn't the board's ID: seeing a public board
@@ -62,6 +63,7 @@ type LeaderboardStore interface {
 	Get(ctx context.Context, id string) (leaderboards.Leaderboard, error)
 	ByJoinCode(ctx context.Context, code string) (leaderboards.Leaderboard, error)
 	OfMember(ctx context.Context, githubUserID int64) ([]leaderboards.Leaderboard, error)
+	Public(ctx context.Context) ([]leaderboards.Leaderboard, error)
 	Members(ctx context.Context, id string) ([]leaderboards.Member, error)
 	MembersOf(ctx context.Context, ids []string) (map[string][]leaderboards.Member, error)
 	IsMember(ctx context.Context, id string, githubUserID int64) (bool, error)
@@ -486,6 +488,48 @@ func handleMyLeaderboards(log app.Logger, l Leaderboards) http.Handler {
 				resp.Owned++
 			}
 			resp.Leaderboards = append(resp.Leaderboards, s)
+		}
+		writeJSON(w, http.StatusOK, resp)
+	})
+}
+
+// publicSummary is a board in the list of public ones. Nothing in it depends on who asks.
+type publicSummary struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Owner is the owner's login: a public board always names its owner.
+	Owner       string     `json:"owner"`
+	Members     int        `json:"members"`
+	OpenJoin    bool       `json:"openJoin"`
+	CountsUntil *time.Time `json:"countsUntil"`
+	Final       bool       `json:"final"`
+}
+
+type publicLeaderboardsResponse struct {
+	Leaderboards []publicSummary `json:"leaderboards"`
+}
+
+// handlePublicLeaderboards lists the public boards, to anyone, logged in or not.
+func handlePublicLeaderboards(log app.Logger, l Leaderboards) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		boards, err := l.Store.Public(r.Context())
+		if err != nil {
+			writeTryAgain(log, w, "Listing the public leaderboards failed", err)
+			return
+		}
+		now := l.now()
+		resp := publicLeaderboardsResponse{Leaderboards: []publicSummary{}}
+		for _, b := range boards {
+			resp.Leaderboards = append(resp.Leaderboards, publicSummary{
+				ID:          b.ID,
+				Name:        b.Name,
+				Owner:       b.OwnerLogin,
+				Members:     b.Members,
+				OpenJoin:    b.OpenJoin,
+				CountsUntil: untilPtr(b),
+				Final:       isFinal(b, now),
+			})
 		}
 		writeJSON(w, http.StatusOK, resp)
 	})
