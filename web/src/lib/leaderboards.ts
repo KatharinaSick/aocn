@@ -37,6 +37,19 @@ export interface MyBoards {
   maxOwned: number;
 }
 
+/** A board in the list of public ones: the same for everyone who sees it. */
+export interface PublicBoard {
+  id: string;
+  name: string;
+  /** The owner's login: a public board always names its owner. */
+  owner: string;
+  members: number;
+  /** Whether anyone who sees it may join it. */
+  openJoin: boolean;
+  countsUntil: Date | null;
+  final: boolean;
+}
+
 export interface StandingDoor {
   door: number;
   points: number;
@@ -172,6 +185,22 @@ export function readMyBoards(b: Json): MyBoards | null {
     owned: num(b.owned),
     maxOwned: num(b.maxOwned),
   };
+}
+
+export function readPublicBoards(b: Json): PublicBoard[] | null {
+  if (!Array.isArray(b.leaderboards)) return null;
+  return b.leaderboards
+    .filter(isRecord)
+    .filter((p) => str(p.id) !== '' && str(p.name) !== '')
+    .map((p) => ({
+      id: str(p.id),
+      name: str(p.name),
+      owner: str(p.owner),
+      members: num(p.members),
+      openJoin: bool(p.openJoin),
+      countsUntil: date(p.countsUntil),
+      final: bool(p.final),
+    }));
 }
 
 function readStanding(s: unknown): Standing | null {

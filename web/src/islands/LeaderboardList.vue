@@ -1,27 +1,58 @@
 <script setup lang="ts">
-// /leaderboards: the boards of who is logged in, and making a new one. Loaded in the browser,
+// /leaderboards: the boards of who is logged in, making a new one, and the public ones. Loaded in the browser,
 // so the page itself is the same for everyone (see lib/leaderboards.ts).
 import { computed, onMounted, ref } from 'vue';
 import '../styles/controls.css';
 import { loginHref } from '../lib/account';
-import { NAME_MAX, boardHref, callApi, cleanName, rankText, readMyBoards, type MyBoards } from '../lib/leaderboards';
+import {
+  NAME_MAX,
+  boardHref,
+  callApi,
+  cleanName,
+  formatDeadline,
+  plural,
+  rankText,
+  readMyBoards,
+  readPublicBoards,
+  type MyBoards,
+  type PublicBoard,
+} from '../lib/leaderboards';
 
 type State = { kind: 'loading' } | { kind: 'loggedOut' } | { kind: 'unavailable' } | { kind: 'ready'; mine: MyBoards };
 
+type PublicState = { kind: 'loading' } | { kind: 'unavailable' } | { kind: 'ready'; boards: PublicBoard[] };
+
 const state = ref<State>({ kind: 'loading' });
+const publicState = ref<PublicState>({ kind: 'loading' });
 const name = ref('');
 const creating = ref(false);
 const message = ref('');
 
 const mine = computed(() => (state.value.kind === 'ready' ? state.value.mine : null));
 const canCreate = computed(() => !!mine.value && mine.value.owned < mine.value.maxOwned);
+const myIds = computed(() => new Set(mine.value?.boards.map((b) => b.id) ?? []));
 
-onMounted(async () => {
+function publicMeta(board: PublicBoard): string {
+  const parts = [`by @${board.owner}`, plural(board.members, 'member', 'members')];
+  if (board.countsUntil) parts.push(board.final ? 'final' : `counts until ${formatDeadline(board.countsUntil)}`);
+  if (myIds.value.has(board.id)) parts.push("you're in it");
+  else if (board.openJoin && !board.final) parts.push('anyone may join');
+  return parts.join(' · ');
+}
+
+async function loadMine() {
   const answer = await callApi('GET', '/me/leaderboards', readMyBoards);
   if (answer.state === 'ok') state.value = { kind: 'ready', mine: answer.value };
   else if (answer.state === 'loggedOut') state.value = { kind: 'loggedOut' };
   else state.value = { kind: 'unavailable' };
-});
+}
+
+async function loadPublic() {
+  const answer = await callApi('GET', '/leaderboards', readPublicBoards);
+  publicState.value = answer.state === 'ok' ? { kind: 'ready', boards: answer.value } : { kind: 'unavailable' };
+}
+
+onMounted(() => Promise.all([loadMine(), loadPublic()]));
 
 async function create() {
   const clean = cleanName(name.value);
@@ -98,6 +129,19 @@ async function create() {
         <p class="leaderboardListMessage" role="status">{{ message }}</p>
       </section>
     </template>
+
+    <section v-if="state.kind !== 'loading'" class="leaderboardListSection" aria-labelledby="leaderboardListPublic">
+      <h2 id="leaderboardListPublic">public</h2>
+      <p v-if="publicState.kind === 'loading'" class="leaderboardListQuiet" role="status">loading the public leaderboards…</p>
+      <p v-else-if="publicState.kind === 'unavailable'">The public leaderboards can't be loaded right now. Try again in a few minutes.</p>
+      <ul v-else-if="publicState.boards.length" class="leaderboardListBoards">
+        <li v-for="board in publicState.boards" :key="board.id" class="leaderboardListBoard">
+          <a class="leaderboardListName" :href="boardHref(board.id)">{{ board.name }}</a>
+          <span class="leaderboardListMeta">{{ publicMeta(board) }}</span>
+        </li>
+      </ul>
+      <p v-else>No public leaderboards yet. Whoever owns one can make it public in its settings.</p>
+    </section>
   </div>
 </template>
 
