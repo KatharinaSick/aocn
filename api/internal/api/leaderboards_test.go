@@ -177,7 +177,8 @@ func TestPrivateLeaderboardIsOnlyForMembers(t *testing.T) {
 }
 
 // On a public board, people outside it see members whose card is private as "private": no
-// login, no ID. Members see everyone, and the owner is always named.
+// login, no ID, and not even the owner tag. The board still names its owner. Members see
+// everyone.
 func TestPublicLeaderboardLeavesOutPrivateMembers(t *testing.T) {
 	a := boardsAt(t)
 	ctx := context.Background()
@@ -202,8 +203,16 @@ func TestPublicLeaderboardLeavesOutPrivateMembers(t *testing.T) {
 	for name, id := range map[string]int64{"logged out": 0, "not a member": mallory} {
 		rec := a.as(id, http.MethodGet, "/leaderboards/"+b.ID, "")
 		got := decode[boardResponse](t, rec, http.StatusOK)
-		if logins := named(got); len(got.Standings) != 3 || !logins["alice"] || !logins["Bob"] || logins["carol"] || !logins[""] {
+		if logins := named(got); len(got.Standings) != 3 || logins["alice"] || !logins["Bob"] || logins["carol"] || !logins[""] {
 			t.Errorf("%s: %+v", name, got.Standings)
+		}
+		for _, s := range got.Standings {
+			if s.Owner || (s.Private && s.ID == alice) {
+				t.Errorf("%s: gave the owner's row away: %+v", name, s)
+			}
+		}
+		if got.Owner.Login != "alice" {
+			t.Errorf("%s: owner %+v", name, got.Owner)
 		}
 		if strings.Contains(rec.Body.String(), "carol") || strings.Contains(rec.Body.String(), fmt.Sprint(carol)) {
 			t.Errorf("%s: gave carol away: %s", name, rec.Body.String())
@@ -213,6 +222,11 @@ func TestPublicLeaderboardLeavesOutPrivateMembers(t *testing.T) {
 		got := decode[boardResponse](t, a.as(id, http.MethodGet, "/leaderboards/"+b.ID, ""), http.StatusOK)
 		if logins := named(got); !logins["alice"] || !logins["Bob"] || !logins["carol"] {
 			t.Errorf("member %d: %+v", id, got.Standings)
+		}
+		for _, s := range got.Standings {
+			if s.Owner != (s.Login == "alice") {
+				t.Errorf("member %d: owner tag on %+v", id, s)
+			}
 		}
 	}
 }

@@ -36,8 +36,9 @@ import (
 //   - Someone the owner removed can't join again, whichever way, until the owner lets them.
 //   - A public board shows anyone outside it the members whose card is private as "private":
 //     they may have joined while it was private, and their card says they want to stay
-//     unnamed. Their points still count, so the ranks are right. The owner, who made it
-//     public, is always named.
+//     unnamed. Their points still count, so the ranks are right. The owner too: the board
+//     still says who made it, but a private card keeps how much they play to the members.
+//     Their row isn't marked as the owner's then, as that would name them all the same.
 //   - Every change comes from the website's session cookie, which is SameSite=Lax, and only
 //     as JSON, which a form on another site can't send.
 
@@ -651,7 +652,7 @@ func (l Leaderboards) boardResponse(b leaderboards.Leaderboard, members []leader
 	}
 	for _, r := range ranked {
 		m := byID[r.ID]
-		hidden := !member && !m.ProfilePublic && r.ID != b.OwnerID
+		hidden := !member && !m.ProfilePublic
 		s := standing{
 			Rank:           r.Rank,
 			ID:             r.ID,
@@ -670,7 +671,7 @@ func (l Leaderboards) boardResponse(b leaderboards.Leaderboard, members []leader
 			}
 		}
 		if hidden {
-			s.ID, s.Login, s.Private = 0, "", true
+			s.ID, s.Login, s.Owner, s.Private = 0, "", false, true
 		}
 		resp.Together += r.Total.Fixed
 		resp.Standings = append(resp.Standings, s)
