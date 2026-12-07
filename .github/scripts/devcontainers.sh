@@ -37,6 +37,8 @@ door_ports() {
 door_image() {
   case "$1" in
     1 | 3) echo ghcr.io/katharinasick/aocn-devcontainer:0.6.2 ;;
+    # Door 9 needs kit, which only 0.8.0 has. Ahead of the root image, so no other door changes.
+    9) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.0 ;;
     *) echo "$image" ;;
   esac
 }
