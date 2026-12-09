@@ -16,7 +16,7 @@
   // ignores that change, so Source Control doesn't show a change nobody made on purpose.
   // Every door's ports, since any door can open here. A door's own devcontainer.json forwards
   // only its own (.github/scripts/devcontainers.sh). The image labels them.
-  "forwardPorts": [30100, 30200, 30300],
+  "forwardPorts": [30100, 30200, 30300, 30400],
   "postCreateCommand": "git update-index --skip-worktree README.md",
   "customizations": {
     // Opens play/README.md when the Codespace is created, so it's the first thing players see.
