@@ -29,6 +29,7 @@ door_ports() {
     3) echo 30200 ;;
     7) echo 30300 ;;
     11) echo 30400 ;;
+    13) echo 30600 ;;
   esac
 }
 
