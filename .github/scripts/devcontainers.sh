@@ -41,6 +41,8 @@ door_image() {
     1 | 3) echo ghcr.io/katharinasick/aocn-devcontainer:0.6.2 ;;
     # Door 9 needs kit, which only 0.8.0 has. Ahead of the root image, so no other door changes.
     9) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.0 ;;
+    # Door 11's port gets its label ("Aurora stream") in 0.8.2. Ahead of the root image, like door 9.
+    11) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.2 ;;
     *) echo "$image" ;;
   esac
 }
