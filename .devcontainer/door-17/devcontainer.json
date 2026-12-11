@@ -15,6 +15,7 @@
     "AOCN_WORKSPACE": "/workspaces/${localWorkspaceFolderBasename}/play",
     "AOCN_DOOR": "17"
   },
+  "forwardPorts": [30800],
   "postCreateCommand": "git update-index --skip-worktree README.md && sed -i 's|page: https://aocn.dev$|page: https://aocn.dev/doors/17|' README.md",
   "customizations": {
     "codespaces": {
