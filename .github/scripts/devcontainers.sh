@@ -45,6 +45,8 @@ door_image() {
     9) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.0 ;;
     # Door 11's port gets its label ("Aurora stream") in 0.8.2. Ahead of the root image, like door 9.
     11) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.2 ;;
+    # Door 17's port gets its label ("Kelvin's servers") in 0.8.3. Ahead of the root image, like door 9.
+    17) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.3 ;;
     *) echo "$image" ;;
   esac
 }
