@@ -51,6 +51,8 @@ door_image() {
     17) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.3 ;;
     # Door 21's ports get their labels ("Argo CD", "Gitea", "Power board") in 0.8.4. Ahead of the root image, like door 9.
     21) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.4 ;;
+    # Door 23's Grafana port gets its label in 0.8.5. Ahead of the root image, like door 9.
+    23) echo ghcr.io/katharinasick/aocn-devcontainer:0.8.5 ;;
     *) echo "$image" ;;
   esac
 }
