@@ -6,6 +6,8 @@
  * only reads the answer. Door content is never part of the build.
  */
 
+import type { PolaMood } from './polaFace';
+
 /** What the website shows for an open door, from its page.yaml. */
 export interface DoorPage {
   door: number;
@@ -17,6 +19,8 @@ export interface DoorPage {
   mission: string[];
   /** POLARIS-7's one sentence for the door, her prompt line on the page. */
   pola: string;
+  /** How POLARIS-7 looks next to her story and her line. */
+  mood: PolaMood;
   videoId: string;
   /** Who the interview is with. */
   maintainer: Maintainer;
@@ -44,6 +48,13 @@ export function httpsOnly(url: unknown): string {
   } catch {
     return '';
   }
+}
+
+const moods: readonly PolaMood[] = ['neutral', 'annoyed', 'worried', 'fond'];
+
+/** The page's mood, or annoyed for one the site doesn't know or an older API that sends none. */
+function mood(value: unknown): PolaMood {
+  return moods.find((m) => m === value) ?? 'annoyed';
 }
 
 function text(value: unknown): string {
@@ -122,6 +133,7 @@ export function readDoorAnswer(status: number, body: unknown): DoorAnswer {
       story: b.story,
       mission: Array.isArray(b.mission) ? b.mission.filter((goal): goal is string => typeof goal === 'string') : [],
       pola: text(b.pola),
+      mood: mood(b.mood),
       videoId: text(b.videoId),
       maintainer: readMaintainer(b.maintainer),
       docs: Array.isArray(b.docs) ? b.docs.map(readLink).filter((link) => link.title && link.url) : [],

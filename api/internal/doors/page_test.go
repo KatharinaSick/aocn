@@ -29,6 +29,7 @@ mission:
   - First goal
   - Second goal
 pola: Noted.
+mood: fond
 videoId: abc
 maintainer:
   name: Jane Doe
@@ -46,6 +47,7 @@ docs:
 		Story:      "One sentence,\nwrapped.\n\nTwo.",
 		Mission:    []string{"First goal", "Second goal"},
 		Pola:       "Noted.",
+		Mood:       "fond",
 		VideoID:    "abc",
 		Maintainer: Maintainer{Name: "Jane Doe", Role: "Example maintainer", URL: "https://example.com/jane"},
 		Docs:       []Link{{Title: "Example docs", URL: "https://example.com/docs"}},
@@ -60,7 +62,7 @@ func TestParseMinimalPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.VideoID != "" || p.Docs != nil {
+	if p.VideoID != "" || p.Docs != nil || p.Mood != "annoyed" {
 		t.Errorf("got %+v", p)
 	}
 }
@@ -89,6 +91,7 @@ func TestParsePageRejects(t *testing.T) {
 		"blank goal":              "title: t\nstory: s\nmission: [m, ' ']\npola: p\n" + maintainer,
 		"goal on two lines":       "title: t\nstory: s\nmission:\n  - |\n    one\n    two\npola: p\n" + maintainer,
 		"long pola":               "title: t\nstory: s\nmission: [m]\npola: " + long[:121] + "\n" + maintainer,
+		"unknown mood":            "title: t\nstory: s\nmission: [m]\npola: p\nmood: happy\n" + maintainer,
 		"pola on two lines":       "title: t\nstory: s\nmission: [m]\npola: |\n  one\n  two\n" + maintainer,
 		"mission as a sentence":   "title: t\nstory: s\nmission: fix it\npola: p\n" + maintainer,
 		"no maintainer":           "title: t\nstory: s\nmission: [m]\npola: p\n",

@@ -75,7 +75,7 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
       title={`door ${number} · ${page.title}`}
       description={doorDescription(page.story)}
       noindex={preview}
-      pola={{ mood: 'annoyed', message: page.pola }}
+      pola={{ mood: page.mood, message: page.pola }}
     >
       <article class="door">
         <header class="doorHeader">
@@ -101,7 +101,7 @@ const number = String(page?.door ?? Astro.params.door).padStart(2, '0');
               ))}
             </blockquote>
             <figcaption class="doorStorySignature">
-              <PolaFace mood="annoyed" label={null} />
+              <PolaFace mood={page.mood} label={null} />
               <span>— POLARIS-7</span>
             </figcaption>
           </figure>

@@ -18,6 +18,7 @@ const openBody = {
   story: 'One.',
   mission: ['First goal', 'Second goal'],
   pola: 'Noted.',
+  mood: 'fond',
   videoId: '',
   maintainer: { name: 'Jane Doe', role: 'Example maintainer', url: 'https://example.com/jane' },
   docs: [{ title: 'Example docs', url: 'https://example.com/docs' }],
@@ -35,6 +36,7 @@ describe('readDoorAnswer', () => {
         story: 'One.',
         mission: ['First goal', 'Second goal'],
         pola: 'Noted.',
+        mood: 'fond',
         videoId: '',
         maintainer: { name: 'Jane Doe', role: 'Example maintainer', url: 'https://example.com/jane' },
         docs: [{ title: 'Example docs', url: 'https://example.com/docs' }],
@@ -47,10 +49,16 @@ describe('readDoorAnswer', () => {
     expect(answer.state === 'open' && answer.page).toMatchObject({
       mission: ['a'],
       pola: '',
+      mood: 'annoyed',
       videoId: '',
       maintainer: { name: '', role: '', url: '' },
       docs: [],
     });
+  });
+
+  it('reads a mood the site does not know as annoyed', () => {
+    const answer = readDoorAnswer(200, { ...openBody, mood: 'happy' });
+    expect(answer.state === 'open' && answer.page.mood).toBe('annoyed');
   });
 
   it('only keeps https links', () => {
