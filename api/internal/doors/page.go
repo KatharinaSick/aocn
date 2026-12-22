@@ -24,7 +24,10 @@ type Page struct {
 	// Mission is what to fix, one short line each.
 	Mission []string `yaml:"mission" json:"mission"`
 	// Pola is POLARIS-7's one sentence for the door, her prompt line on the page.
-	Pola    string `yaml:"pola" json:"pola"`
+	Pola string `yaml:"pola" json:"pola"`
+	// Mood is how POLARIS-7 looks on the page, next to her story and her line: one of
+	// neutral, annoyed, worried or fond. Annoyed when page.yaml leaves it out.
+	Mood    string `yaml:"mood" json:"mood"`
 	VideoID string `yaml:"videoId" json:"videoId"`
 	// Maintainer is who the interview is with, thanked under the video.
 	Maintainer Maintainer `yaml:"maintainer" json:"maintainer"`
@@ -46,6 +49,12 @@ type Link struct {
 	Title string `yaml:"title" json:"title"`
 	URL   string `yaml:"url" json:"url"`
 }
+
+// The moods POLARIS-7's face has on the website (web/src/lib/polaFace.ts), and the one a
+// page gets when it names none.
+var moods = map[string]bool{"neutral": true, "annoyed": true, "worried": true, "fond": true}
+
+const defaultMood = "annoyed"
 
 // What fits on the page without scrolling, in characters.
 const (
@@ -79,6 +88,10 @@ func ParsePage(data []byte) (Page, error) {
 	p.Title = strings.TrimSpace(p.Title)
 	p.Story = strings.TrimSpace(p.Story)
 	p.Pola = strings.TrimSpace(p.Pola)
+	p.Mood = strings.TrimSpace(p.Mood)
+	if p.Mood == "" {
+		p.Mood = defaultMood
+	}
 	p.VideoID = strings.TrimSpace(p.VideoID)
 	for i := range p.Mission {
 		p.Mission[i] = strings.TrimSpace(p.Mission[i])
@@ -111,6 +124,8 @@ func (p Page) validate() error {
 		return fmt.Errorf("page.yaml: pola is %d characters, keep it to %d", utf8.RuneCountInString(p.Pola), maxPolaSentence)
 	case strings.Contains(p.Pola, "\n"):
 		return errors.New("page.yaml: pola is one line")
+	case !moods[p.Mood]:
+		return fmt.Errorf("page.yaml: mood is neutral, annoyed, worried or fond, got %q", p.Mood)
 	}
 	switch {
 	case p.Maintainer.Name == "":

@@ -17,6 +17,7 @@ const door = {
     'This is a made-up door for the accessibility tests. Its story is long enough to wrap over\nseveral lines at every width the tests check.\n\nA second paragraph, so the spacing between paragraphs is tested too.',
   mission: ['Fix the first thing that is broken', 'Keep everything else working', 'Give nothing more access than it needs'],
   pola: 'This door does not exist. The tests do not seem to mind.',
+  mood: 'fond',
   videoId: 'example',
   maintainer: { name: 'Example Person', role: 'Example maintainer', url: 'https://example.com/person' },
   docs: [
